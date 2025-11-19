@@ -1,4 +1,4 @@
-use crate::kwp::{protocol::KwpResponseBody, KwpType};
+use crate::kwp::kwp_type::{KwpResponseBody, KwpType};
 
 pub struct ApiVersionV4 {
     pub error_code: i16,
@@ -11,8 +11,11 @@ impl KwpResponseBody for ApiVersionV4 {}
 impl KwpType for ApiVersionV4 {
     fn message_size(&self) -> i32 {
         // Size of the primitive types
-        let mut out =
-            (size_of::<i16>() + size_of::<i8>() + size_of::<i32>() + size_of::<i8>()) as i32;
+        let mut out = self.error_code.message_size()
+            + self.throttle_time_ms.message_size()
+            + self.tag_buffer.message_size()
+            + 1;
+
         self.api_keys
             .iter()
             .for_each(|key| out += key.message_size());
@@ -41,7 +44,10 @@ pub struct ApiKeyVersion {
 
 impl KwpType for ApiKeyVersion {
     fn message_size(&self) -> i32 {
-        (size_of::<i16>() + size_of::<i16>() + size_of::<i16>() + size_of::<i8>()) as i32
+        self.api_key.message_size()
+            + self.min_version.message_size()
+            + self.max_version.message_size()
+            + self.tag_buffer.message_size()
     }
     fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
         stream.write_all(&self.api_key.to_be_bytes())?;

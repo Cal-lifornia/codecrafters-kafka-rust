@@ -1,6 +1,7 @@
 use crate::kwp::{
     api::{ApiKeyVersion, ApiVersionV4},
     header::{KwpRequestHeaderV2, KwpResponseHeaderV0},
+    kwp_type::{KwpResponseBody, KwpResponseHeader, KwpType},
     parse::ParseBytes,
 };
 
@@ -84,13 +85,3 @@ impl<H: KwpResponseHeader, B: KwpResponseBody> KwpType for KwpResponse<H, B> {
         Ok(())
     }
 }
-
-pub trait KwpType: Sized {
-    // Get the size of the type on each field including fields which when empty takes up one byte ie i8
-    fn message_size(&self) -> i32;
-    fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()>;
-}
-
-pub trait KwpResponseBody: KwpType {}
-
-pub trait KwpResponseHeader: KwpType {}

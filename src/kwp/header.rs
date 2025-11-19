@@ -1,4 +1,7 @@
-use crate::kwp::{parse::ParseBytes, protocol::KwpResponseHeader, KwpType};
+use crate::kwp::{
+    kwp_type::{KwpResponseHeader, KwpType},
+    parse::ParseBytes,
+};
 
 pub struct KwpRequestHeaderV2 {
     pub api_key: i16,
@@ -26,7 +29,7 @@ impl KwpResponseHeader for KwpResponseHeaderV0 {}
 
 impl KwpType for KwpResponseHeaderV0 {
     fn message_size(&self) -> i32 {
-        size_of::<i32>() as i32
+        self.correlation_id.message_size()
     }
     fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
         stream.write_all(&self.correlation_id.to_be_bytes())?;

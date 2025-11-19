@@ -1,3 +1,3 @@
-mod kwp;
+pub mod kwp;
 mod stream;
 pub use stream::handle_stream;

@@ -1,25 +1,14 @@
-use std::{
-    io::{self, Read, Write},
-    net::TcpStream,
-    option::IterMut,
-    slice::Iter,
-};
+use std::net::TcpStream;
 
 use crate::kwp::{
-    api::ApiVersionV4,
+    api::{ApiKeyVersion, ApiVersionV4},
     header::{KwpRequestHeaderV2, KwpResponseHeaderV0},
     parse::ParseBytes,
-    KwpResponse,
+    EmptyRequestBody, KwpRequest, KwpResponse, KwpType,
 };
 
 pub fn handle_stream(stream: &mut TcpStream) {
-    let request = KwpRequestHeaderV2::parse(stream).expect("valid request header");
-    let response = KwpResponse {
-        message_size: 0,
-        header: KwpResponseHeaderV0 {
-            correlation_id: request.correlation_id,
-        },
-        body: ApiVersionV4 { error_code: 35 },
-    };
-    response.write_to_stream(stream).expect("no error");
+    let request: KwpRequest<KwpRequestHeaderV2, EmptyRequestBody> =
+        KwpRequest::parse(stream).expect("no error");
+    request.create_response(stream).expect("response");
 }

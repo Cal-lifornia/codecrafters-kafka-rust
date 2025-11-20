@@ -1,20 +1,22 @@
+use tokio::io::BufWriter;
+
 use crate::kwp::{
     api::{ApiKeyVersion, ApiVersionV4},
     header::{KwpRequestHeaderV2, KwpResponseHeaderV0},
     kwp_type::{KwpResponseBody, KwpResponseHeader, KwpType},
-    parse::ParseBytes,
+    parse::ParseReader,
 };
 
-pub struct KwpRequest<H: ParseBytes, B: ParseBytes> {
+pub struct KwpRequest<H: ParseReader, B: ParseReader> {
     pub message_size: i32,
     pub header: H,
     pub body: B,
 }
 
-impl<H: ParseBytes, B: ParseBytes> ParseBytes for KwpRequest<H, B> {
+impl<H: ParseReader, B: ParseReader> ParseReader for KwpRequest<H, B> {
     fn parse(input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
-            message_size: ParseBytes::parse(input)?,
+            message_size: ParseReader::parse(input)?,
             header: H::parse(input)?,
             body: B::parse(input)?,
         })
@@ -23,14 +25,15 @@ impl<H: ParseBytes, B: ParseBytes> ParseBytes for KwpRequest<H, B> {
 
 pub struct EmptyRequestBody;
 
-impl ParseBytes for EmptyRequestBody {
+impl ParseReader for EmptyRequestBody {
     fn parse(_input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self)
     }
 }
 
-impl<B: ParseBytes> KwpRequest<KwpRequestHeaderV2, B> {
-    pub fn create_response(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
+impl<B: ParseReader> KwpRequest<KwpRequestHeaderV2, B> {
+    pub async fn write_response(&self, writer: &mut BufWriter<impl s>) -> std::io::Result<()> {
+        let mut buf = bytes::BytesMut::new();
         match self.header.api_key {
             18 => {
                 let header = KwpResponseHeaderV0 {
@@ -61,7 +64,9 @@ impl<B: ParseBytes> KwpRequest<KwpRequestHeaderV2, B> {
                         },
                     },
                 };
-                res.write_to_stream(stream)
+                res.write_to_buf(&mut buf);
+                writer.write_all(&buf)?;
+                Ok(())
             }
             _ => todo!(),
         }
@@ -77,11 +82,9 @@ impl<H: KwpResponseHeader, B: KwpResponseBody> KwpType for KwpResponse<H, B> {
     fn message_size(&self) -> i32 {
         self.header.message_size() + self.body.message_size()
     }
-    fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
-        stream.write_all(&self.message_size().to_be_bytes())?;
-        self.header.write_to_stream(stream)?;
-        self.body.write_to_stream(stream)?;
-        stream.flush()?;
-        Ok(())
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        self.message_size().write_to_buf(buf);
+        self.header.write_to_buf(buf);
+        self.body.write_to_buf(buf);
     }
 }

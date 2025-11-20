@@ -1,9 +1,9 @@
 use std::net::TcpStream;
 
-use crate::kwp::{header::KwpRequestHeaderV2, parse::ParseBytes, EmptyRequestBody, KwpRequest};
+use crate::kwp::{header::KwpRequestHeaderV2, parse::ParseReader, EmptyRequestBody, KwpRequest};
 
-pub fn handle_stream(stream: &mut TcpStream) {
+pub async fn handle_stream(stream: &mut tokio::net::TcpStream) {
     let request: KwpRequest<KwpRequestHeaderV2, EmptyRequestBody> =
         KwpRequest::parse(stream).expect("no error");
-    request.create_response(stream).expect("response");
+    request.write_response(stream).expect("response");
 }

@@ -1,8 +1,8 @@
-pub trait ParseBytes: Sized {
-    fn parse(input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>>;
+pub trait ParseReader: Sized {
+    fn parse(input: &mut impl bytes) -> Result<Self, Box<dyn std::error::Error>>;
 }
 
-impl ParseBytes for i32 {
+impl ParseReader for i32 {
     fn parse(input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
         const SIZE: usize = size_of::<i32>();
         let mut buf = [0u8; SIZE];
@@ -11,7 +11,7 @@ impl ParseBytes for i32 {
     }
 }
 
-impl ParseBytes for i16 {
+impl ParseReader for i16 {
     fn parse(input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
         const SIZE: usize = size_of::<i16>();
         let mut buf = [0u8; SIZE];

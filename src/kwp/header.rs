@@ -1,6 +1,6 @@
 use crate::kwp::{
     kwp_type::{KwpResponseHeader, KwpType},
-    parse::ParseBytes,
+    parse::ParseReader,
 };
 
 pub struct KwpRequestHeaderV2 {
@@ -10,12 +10,12 @@ pub struct KwpRequestHeaderV2 {
     pub client_id: Vec<u8>,
 }
 
-impl ParseBytes for KwpRequestHeaderV2 {
+impl ParseReader for KwpRequestHeaderV2 {
     fn parse(input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
         Ok(Self {
-            api_key: ParseBytes::parse(input)?,
-            api_version: ParseBytes::parse(input)?,
-            correlation_id: ParseBytes::parse(input)?,
+            api_key: ParseReader::parse(input)?,
+            api_version: ParseReader::parse(input)?,
+            correlation_id: ParseReader::parse(input)?,
             client_id: vec![],
         })
     }
@@ -31,9 +31,7 @@ impl KwpType for KwpResponseHeaderV0 {
     fn message_size(&self) -> i32 {
         self.correlation_id.message_size()
     }
-    fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
-        stream.write_all(&self.correlation_id.to_be_bytes())?;
-        stream.flush()?;
-        Ok(())
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        buf.put_slice(&self.correlation_id.to_be_bytes());
     }
 }

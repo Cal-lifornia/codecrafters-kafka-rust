@@ -21,17 +21,15 @@ impl KwpType for ApiVersionV4 {
             .for_each(|key| out += key.message_size());
         out
     }
-    fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
         let len = (self.api_keys.len() + 1) as i8;
-        stream.write_all(&self.error_code.to_be_bytes())?;
-        stream.write_all(&len.to_be_bytes())?;
+        self.error_code.write_to_buf(buf);
+        len.write_to_buf(buf);
         for api_key in &self.api_keys {
-            api_key.write_to_stream(stream)?;
+            api_key.write_to_buf(buf);
         }
-        stream.write_all(&self.throttle_time_ms.to_be_bytes())?;
-        stream.write_all(&self.tag_buffer.to_be_bytes())?;
-        stream.flush()?;
-        Ok(())
+        self.throttle_time_ms.write_to_buf(buf);
+        self.tag_buffer.write_to_buf(buf);
     }
 }
 
@@ -49,12 +47,10 @@ impl KwpType for ApiKeyVersion {
             + self.max_version.message_size()
             + self.tag_buffer.message_size()
     }
-    fn write_to_stream(&self, stream: &mut impl std::io::Write) -> std::io::Result<()> {
-        stream.write_all(&self.api_key.to_be_bytes())?;
-        stream.write_all(&self.min_version.to_be_bytes())?;
-        stream.write_all(&self.max_version.to_be_bytes())?;
-        stream.write_all(&self.tag_buffer.to_be_bytes())?;
-        stream.flush()?;
-        Ok(())
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        self.api_key.write_to_buf(buf);
+        self.min_version.write_to_buf(buf);
+        self.max_version.write_to_buf(buf);
+        self.tag_buffer.write_to_buf(buf);
     }
 }

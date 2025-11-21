@@ -1,20 +1,32 @@
-use tokio::io::BufWriter;
+use async_trait::async_trait;
+use tokio::io::{AsyncWrite, AsyncWriteExt};
 
 use crate::kwp::{
     api::{ApiKeyVersion, ApiVersionV4},
     header::{KwpRequestHeaderV2, KwpResponseHeaderV0},
     kwp_type::{KwpResponseBody, KwpResponseHeader, KwpType},
-    parse::ParseReader,
+    parse::{AsyncParseReader, ParseReader},
 };
 
-pub struct KwpRequest<H: ParseReader, B: ParseReader> {
+pub struct KwpRequest<H, B> {
     pub message_size: i32,
     pub header: H,
     pub body: B,
 }
 
+#[async_trait]
+impl<H: AsyncParseReader + Send, B: AsyncParseReader + Send> AsyncParseReader for KwpRequest<H, B> {
+    async fn parse<W: tokio::io::AsyncRead + Unpin + Send>(input: &mut W) -> std::io::Result<Self> {
+        Ok(Self {
+            message_size: AsyncParseReader::parse(input).await?,
+            header: H::parse(input).await?,
+            body: B::parse(input).await?,
+        })
+    }
+}
+
 impl<H: ParseReader, B: ParseReader> ParseReader for KwpRequest<H, B> {
-    fn parse(input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
+    fn parse(input: &mut [u8]) -> std::io::Result<Self> {
         Ok(Self {
             message_size: ParseReader::parse(input)?,
             header: H::parse(input)?,
@@ -25,14 +37,26 @@ impl<H: ParseReader, B: ParseReader> ParseReader for KwpRequest<H, B> {
 
 pub struct EmptyRequestBody;
 
+#[async_trait]
+impl AsyncParseReader for EmptyRequestBody {
+    async fn parse<W: tokio::io::AsyncRead + Unpin + Send>(
+        _input: &mut W,
+    ) -> std::io::Result<Self> {
+        Ok(Self)
+    }
+}
+
 impl ParseReader for EmptyRequestBody {
-    fn parse(_input: &mut impl std::io::Read) -> Result<Self, Box<dyn std::error::Error>> {
+    fn parse(_input: &mut [u8]) -> std::io::Result<Self> {
         Ok(Self)
     }
 }
 
 impl<B: ParseReader> KwpRequest<KwpRequestHeaderV2, B> {
-    pub async fn write_response(&self, writer: &mut BufWriter<impl s>) -> std::io::Result<()> {
+    pub async fn write_response<W: AsyncWrite + Unpin>(
+        &self,
+        writer: &mut W,
+    ) -> std::io::Result<()> {
         let mut buf = bytes::BytesMut::new();
         match self.header.api_key {
             18 => {
@@ -65,7 +89,7 @@ impl<B: ParseReader> KwpRequest<KwpRequestHeaderV2, B> {
                     },
                 };
                 res.write_to_buf(&mut buf);
-                writer.write_all(&buf)?;
+                writer.write_all(&buf).await?;
                 Ok(())
             }
             _ => todo!(),

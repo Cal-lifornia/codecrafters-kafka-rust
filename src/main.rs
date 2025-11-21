@@ -10,12 +10,14 @@ async fn main() {
 
     // TODO: Uncomment the code below to pass the first stage
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:9992").await?;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:9092")
+        .await
+        .expect("bound port");
 
     loop {
-        match listener.accept().await {
-            Ok((stream, _)) => handle_stream(stream),
-            Err(err) => eprintln!("ERR: {err}"),
-        }
+        let (mut stream, _) = listener.accept().await.expect("stream");
+        tokio::spawn(async move {
+            handle_stream(&mut stream).await;
+        });
     }
 }

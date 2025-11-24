@@ -5,17 +5,17 @@ pub use match_request::*;
 mod response_header;
 pub use response_header::*;
 
-use crate::kwp::kwp_type::KwpType;
+use crate::kwp::kwp_type::KwpWrite;
 
-pub trait KwpResponseBody: KwpType + Sized {}
+pub trait KwpResponseBody: KwpWrite + Sized {}
 
-pub trait KwpResponseHeader: KwpType + Sized {}
+pub trait KwpResponseHeader: KwpWrite + Sized {}
 pub struct KwpResponse<H, B> {
     pub header: H,
     pub body: B,
 }
 
-impl<H: KwpResponseHeader, B: KwpResponseBody> KwpType for KwpResponse<H, B> {
+impl<H: KwpResponseHeader, B: KwpResponseBody> KwpWrite for KwpResponse<H, B> {
     fn message_size(&self) -> i32 {
         self.header.message_size() + self.body.message_size()
     }

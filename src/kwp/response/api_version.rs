@@ -1,23 +1,48 @@
 use crate::{
     capabilities::CAPABILITIES,
-    kwp::{kwp_type::KwpType, response::KwpResponseBody},
+    kwp::{kwp_type::KwpWrite, response::KwpResponseBody},
 };
 
 pub struct ApiVersionV4 {
-    pub error_code: i16,
-    pub api_keys: Vec<ApiKeyVersion>,
-    pub throttle_time_ms: i32,
-    pub tag_buffer: i8,
+    error_code: i16,
+    api_keys: Vec<ApiKeyVersion>,
+    throttle_time_ms: i32,
+    tag_buffer: i8,
 }
+
+impl ApiVersionV4 {
+    pub fn new() -> Self {
+        Self {
+            error_code: 0,
+            api_keys: ApiKeyVersion::from_capabilities(),
+            throttle_time_ms: 0,
+            tag_buffer: 0,
+        }
+    }
+    pub fn error(error_code: i16) -> Self {
+        Self {
+            error_code,
+            api_keys: vec![],
+            throttle_time_ms: 0,
+            tag_buffer: 0,
+        }
+    }
+}
+
+impl Default for ApiVersionV4 {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl KwpResponseBody for ApiVersionV4 {}
 
-impl KwpType for ApiVersionV4 {
+impl KwpWrite for ApiVersionV4 {
     fn message_size(&self) -> i32 {
         // Size of the primitive types
         let mut out = self.error_code.message_size()
             + self.throttle_time_ms.message_size()
-            + self.tag_buffer.message_size()
-            + 1;
+            + self.tag_buffer.message_size();
 
         self.api_keys
             .iter()
@@ -25,12 +50,8 @@ impl KwpType for ApiVersionV4 {
         out
     }
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-        let len = (self.api_keys.len() + 1) as i8;
         self.error_code.write_to_buf(buf);
-        len.write_to_buf(buf);
-        for api_key in &self.api_keys {
-            api_key.write_to_buf(buf);
-        }
+        self.api_keys.write_to_buf(buf);
         self.throttle_time_ms.write_to_buf(buf);
         self.tag_buffer.write_to_buf(buf);
     }
@@ -44,7 +65,7 @@ pub struct ApiKeyVersion {
 }
 
 impl ApiKeyVersion {
-    pub fn from_capabilities() -> Vec<Self> {
+    fn from_capabilities() -> Vec<Self> {
         let mut apis = vec![];
         CAPABILITIES.iter().for_each(|capability| {
             apis.push(Self {
@@ -58,7 +79,7 @@ impl ApiKeyVersion {
     }
 }
 
-impl KwpType for ApiKeyVersion {
+impl KwpWrite for ApiKeyVersion {
     fn message_size(&self) -> i32 {
         self.api_key.message_size()
             + self.min_version.message_size()

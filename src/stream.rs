@@ -1,7 +1,7 @@
 use tokio::io::AsyncReadExt;
 
 use crate::kwp::{
-    parse::ParseReader,
+    kwp_type::KwpRead,
     request::{EmptyRequestBody, KwpRequest, KwpRequestHeaderV2},
 };
 
@@ -14,8 +14,7 @@ pub async fn handle_stream(stream: &mut tokio::net::TcpStream) {
             Ok(0) => {}
             Ok(n) => {
                 let request: KwpRequest<KwpRequestHeaderV2, EmptyRequestBody> =
-                    ParseReader::parse(&mut &buf[0..n]).expect("valid read");
-                println!("REQUEST: {request:#?}");
+                    KwpRead::parse(&mut &buf[0..n]).expect("valid read");
                 request
                     .write_response(&mut write)
                     .await

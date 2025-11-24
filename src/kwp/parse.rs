@@ -27,19 +27,21 @@ impl AsyncParseReader for i16 {
 }
 
 pub trait ParseReader: Sized {
-    fn parse(input: &mut [u8]) -> std::io::Result<Self>;
+    fn parse(input: &mut &[u8]) -> std::io::Result<Self>;
 }
 
 impl ParseReader for i16 {
-    fn parse(input: &mut [u8]) -> std::io::Result<Self> {
-        let (rest, _) = input.split_at_mut(size_of::<i16>());
-        Ok(i16::from_be_bytes(rest.try_into().expect("valid i32")))
+    fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+        let (split, rest) = input.split_at(size_of::<i16>());
+        *input = rest;
+        Ok(i16::from_be_bytes(split.try_into().expect("valid i32")))
     }
 }
 
 impl ParseReader for i32 {
-    fn parse(input: &mut [u8]) -> std::io::Result<Self> {
-        let (rest, _) = input.split_at_mut(size_of::<i32>());
-        Ok(i32::from_be_bytes(rest.try_into().expect("valid i32")))
+    fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+        let (split, rest) = input.split_at(size_of::<i32>());
+        *input = rest;
+        Ok(i32::from_be_bytes(split.try_into().expect("valid i32")))
     }
 }

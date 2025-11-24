@@ -1,4 +1,4 @@
-use crate::kwp::kwp_type::{KwpResponseBody, KwpType};
+use crate::kwp::{kwp_type::KwpType, response::KwpResponseBody};
 
 pub struct ApiVersionV4 {
     pub error_code: i16,

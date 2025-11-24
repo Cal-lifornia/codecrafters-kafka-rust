@@ -4,10 +4,6 @@ pub trait KwpType: Sized {
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut);
 }
 
-pub trait KwpResponseBody: KwpType {}
-
-pub trait KwpResponseHeader: KwpType {}
-
 impl KwpType for i8 {
     fn message_size(&self) -> i32 {
         1

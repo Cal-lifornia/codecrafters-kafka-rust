@@ -8,12 +8,7 @@ pub fn request_header_to_response_body(header: &KwpRequestHeaderV2) -> impl KwpR
         18 => match header.api_version {
             0..=4 => ApiVersionV4 {
                 error_code: 0,
-                api_keys: vec![ApiKeyVersion {
-                    api_key: 18,
-                    min_version: 0,
-                    max_version: 4,
-                    tag_buffer: 0,
-                }],
+                api_keys: ApiKeyVersion::from_capabilities(),
                 throttle_time_ms: 0,
                 tag_buffer: 0,
             },

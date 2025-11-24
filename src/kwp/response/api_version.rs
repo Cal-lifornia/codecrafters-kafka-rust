@@ -1,4 +1,7 @@
-use crate::kwp::{kwp_type::KwpType, response::KwpResponseBody};
+use crate::{
+    capabilities::CAPABILITIES,
+    kwp::{kwp_type::KwpType, response::KwpResponseBody},
+};
 
 pub struct ApiVersionV4 {
     pub error_code: i16,
@@ -38,6 +41,21 @@ pub struct ApiKeyVersion {
     pub min_version: i16,
     pub max_version: i16,
     pub tag_buffer: i8,
+}
+
+impl ApiKeyVersion {
+    pub fn from_capabilities() -> Vec<Self> {
+        let mut apis = vec![];
+        CAPABILITIES.iter().for_each(|capability| {
+            apis.push(Self {
+                api_key: capability.key_num,
+                min_version: capability.min_version,
+                max_version: capability.max_version,
+                tag_buffer: 0,
+            });
+        });
+        apis
+    }
 }
 
 impl KwpType for ApiKeyVersion {

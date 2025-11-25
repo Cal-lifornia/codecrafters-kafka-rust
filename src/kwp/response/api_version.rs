@@ -36,7 +36,7 @@ impl ApiVersionV4 {
             correlation_id: header.correlation_id,
         };
         match header.api_version {
-            0..4 => KwpResponse {
+            0..=4 => KwpResponse {
                 header: response_header,
                 body: Self::new(),
             },
@@ -58,15 +58,10 @@ impl KwpResponseBody for ApiVersionV4 {}
 
 impl KwpWrite for ApiVersionV4 {
     fn message_size(&self) -> i32 {
-        // Size of the primitive types
-        let mut out = self.error_code.message_size()
+        self.error_code.message_size()
+            + self.api_keys.message_size()
             + self.throttle_time_ms.message_size()
-            + self.tag_buffer.message_size();
-
-        self.api_keys
-            .iter()
-            .for_each(|key| out += key.message_size());
-        out
+            + self.tag_buffer.message_size()
     }
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
         self.error_code.write_to_buf(buf);

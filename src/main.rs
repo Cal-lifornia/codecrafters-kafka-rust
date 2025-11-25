@@ -17,7 +17,9 @@ async fn main() {
     loop {
         let (mut stream, _) = listener.accept().await.expect("stream");
         tokio::spawn(async move {
-            handle_stream(&mut stream).await;
+            if let Err(err) = handle_stream(&mut stream).await {
+                eprintln!("ERR; {err}")
+            }
         });
     }
 }

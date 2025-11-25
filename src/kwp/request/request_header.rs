@@ -1,4 +1,4 @@
-use crate::kwp::kwp_type::{KwpRead, NullableString};
+use crate::kwp::kwp_type::{KwpRead, KwpString, NullableString};
 
 #[derive(Debug)]
 pub struct KwpRequestHeaderV2 {
@@ -6,6 +6,7 @@ pub struct KwpRequestHeaderV2 {
     pub api_version: i16,
     pub correlation_id: i32,
     pub client_id: NullableString,
+    pub tag_buffer: u8,
 }
 
 impl KwpRead for KwpRequestHeaderV2 {
@@ -15,6 +16,7 @@ impl KwpRead for KwpRequestHeaderV2 {
             api_version: KwpRead::parse(input)?,
             correlation_id: KwpRead::parse(input)?,
             client_id: KwpRead::parse(input)?,
+            tag_buffer: KwpRead::parse(input)?,
         })
     }
 }

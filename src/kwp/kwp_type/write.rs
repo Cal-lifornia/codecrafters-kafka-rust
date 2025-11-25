@@ -24,7 +24,7 @@ impl<T: KwpWrite> KwpWrite for Vec<T> {
         size
     }
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-        let len = (self.len() + 1) as u8;
+        let len = self.len() as u8 + 1;
         len.write_to_buf(buf);
         self.iter().for_each(|item| item.write_to_buf(buf));
     }

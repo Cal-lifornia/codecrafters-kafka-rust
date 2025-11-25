@@ -35,6 +35,7 @@
               # rust toolchain
               # use rust-analyzer-nightly for better type inference
               rust-analyzer
+              netcat
               # cargo-watch
               # cargo-flamegraph
               # gnuplot

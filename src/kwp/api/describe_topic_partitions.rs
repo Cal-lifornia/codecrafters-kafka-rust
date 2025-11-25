@@ -1,5 +1,5 @@
 use crate::kwp::{
-    kwp_type::{KwpRead, KwpString, KwpWrite, Uuid},
+    kwp_type::{CompactString, KwpRead, KwpString, KwpWrite, Uuid},
     response::KwpResponseBody,
 };
 
@@ -18,7 +18,7 @@ impl KwpRead for DescribeTopicPartitionRequest {
 }
 
 pub struct TopicRequest {
-    name: KwpString,
+    name: CompactString,
     tagged_fields: i8,
 }
 
@@ -73,7 +73,7 @@ impl From<DescribeTopicPartitionRequest> for DescribeTopicPartitionResponse {
 
 pub struct TopicResponse {
     error_code: i16,
-    topic_name: KwpString,
+    topic_name: CompactString,
     topic_id: Uuid,
     is_internal: bool,
     partitions: Vec<i32>,
@@ -104,7 +104,7 @@ impl KwpWrite for TopicResponse {
 }
 
 impl TopicResponse {
-    pub fn unknown_topic(name: KwpString) -> Self {
+    pub fn unknown_topic(name: CompactString) -> Self {
         Self {
             error_code: 3,
             topic_name: name,

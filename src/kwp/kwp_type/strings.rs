@@ -7,6 +7,12 @@ use crate::kwp::kwp_type::{KwpRead, KwpWrite};
 #[derive(Debug, Clone)]
 pub struct CompactString(Bytes);
 
+impl From<Bytes> for CompactString {
+    fn from(value: Bytes) -> Self {
+        Self(value)
+    }
+}
+
 impl std::ops::Deref for KwpString {
     type Target = Bytes;
 
@@ -24,9 +30,9 @@ impl KwpRead for KwpString {
                 "length must not be zero",
             ));
         }
-        let mut buf = BytesMut::with_capacity(len as usize);
-        input.read_exact(&mut buf)?;
-        Ok(Self(buf.into()))
+        let (split, rest) = input.split_at(len as usize);
+        *input = rest;
+        Ok(Self(Bytes::copy_from_slice(split)))
     }
 }
 
@@ -54,10 +60,11 @@ pub struct KwpString(Bytes);
 
 impl KwpRead for CompactString {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
-        let len = u8::parse(input)? - 1;
-        let mut buf = BytesMut::with_capacity(len as usize);
-        input.read_exact(&mut buf)?;
-        Ok(Self(buf.into()))
+        let len = u8::parse(input)?.saturating_sub(1);
+        println!("STRING LEN {len}");
+        let (split, rest) = input.split_at(len as usize);
+        *input = rest;
+        Ok(Self(Bytes::copy_from_slice(split)))
     }
 }
 
@@ -66,7 +73,7 @@ impl KwpWrite for CompactString {
         (self.len() as i32) + 1
     }
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-        let len = (self.len() as u8) + 1;
+        let len = (self.len() as u8).saturating_add(1);
         len.write_to_buf(buf);
         buf.put_slice(self);
     }
@@ -89,9 +96,9 @@ impl KwpRead for NullableString {
         if len == -1 {
             return Ok(Self(Bytes::new()));
         }
-        let mut buf = BytesMut::with_capacity(len as usize);
-        input.read_exact(&mut buf)?;
-        Ok(Self(buf.into()))
+        let (split, rest) = input.split_at(len as usize);
+        *input = rest;
+        Ok(Self(Bytes::copy_from_slice(split)))
     }
 }
 

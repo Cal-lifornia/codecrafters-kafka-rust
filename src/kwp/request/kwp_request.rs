@@ -15,16 +15,8 @@ pub struct KwpRequest<H, B> {
     pub body: B,
 }
 
-#[async_trait]
-impl<H: AsyncParseReader + Send, B: AsyncParseReader + Send> AsyncParseReader for KwpRequest<H, B> {
-    async fn parse<W: tokio::io::AsyncRead + Unpin + Send>(input: &mut W) -> std::io::Result<Self> {
-        Ok(Self {
-            message_size: AsyncParseReader::parse(input).await?,
-            header: H::parse(input).await?,
-            body: B::parse(input).await?,
-        })
-    }
-}
+pub trait RequestBody {}
+pub trait RequestHeader {}
 
 impl<H: KwpRead, B: KwpRead> KwpRead for KwpRequest<H, B> {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {

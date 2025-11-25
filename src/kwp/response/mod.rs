@@ -10,7 +10,7 @@ use crate::kwp::kwp_type::KwpWrite;
 pub trait KwpResponseBody: KwpWrite + Sized {}
 
 pub trait KwpResponseHeader: KwpWrite + Sized {}
-pub struct KwpResponse<H, B> {
+pub struct KwpResponse<H: KwpResponseHeader, B: KwpResponseBody> {
     pub header: H,
     pub body: B,
 }

@@ -4,7 +4,7 @@ use bytes::{Bytes, BytesMut};
 
 use crate::kwp::kwp_type::{KwpRead, KwpWrite};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct CompactString(Bytes);
 
 impl std::ops::Deref for KwpString {
@@ -49,7 +49,7 @@ impl std::ops::Deref for CompactString {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct KwpString(Bytes);
 
 impl KwpRead for CompactString {
@@ -72,7 +72,7 @@ impl KwpWrite for CompactString {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct NullableString(Bytes);
 
 impl std::ops::Deref for NullableString {

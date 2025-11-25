@@ -3,7 +3,7 @@ use std::io::Read;
 use crate::kwp::kwp_type::{KwpRead, KwpWrite};
 
 #[derive(Debug)]
-pub struct Uuid(u128);
+pub struct Uuid(pub u128);
 
 impl std::ops::Deref for Uuid {
     type Target = u128;

@@ -1,7 +1,15 @@
-use crate::kwp::{kwp_type::KwpWrite, response::KwpResponseHeader};
+use crate::kwp::{kwp_type::KwpWrite, request::KwpRequestHeaderV2, response::KwpResponseHeader};
 
 pub struct KwpResponseHeaderV0 {
     pub correlation_id: i32,
+}
+
+impl From<KwpRequestHeaderV2> for KwpResponseHeaderV0 {
+    fn from(value: KwpRequestHeaderV2) -> Self {
+        Self {
+            correlation_id: value.correlation_id,
+        }
+    }
 }
 
 impl KwpResponseHeader for KwpResponseHeaderV0 {}
@@ -18,6 +26,15 @@ impl KwpWrite for KwpResponseHeaderV0 {
 pub struct KwpResponseHeaderV1 {
     pub correlation_id: i32,
     pub tag_buffer: i8,
+}
+
+impl From<KwpRequestHeaderV2> for KwpResponseHeaderV1 {
+    fn from(value: KwpRequestHeaderV2) -> Self {
+        Self {
+            correlation_id: value.correlation_id,
+            tag_buffer: 0,
+        }
+    }
 }
 
 impl KwpResponseHeader for KwpResponseHeaderV1 {}

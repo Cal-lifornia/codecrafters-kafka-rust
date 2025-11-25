@@ -4,6 +4,19 @@ pub trait KwpWrite: Sized {
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut);
 }
 
+impl KwpWrite for bool {
+    fn message_size(&self) -> i32 {
+        1
+    }
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        if *self {
+            buf.put_u8(1);
+        } else {
+            buf.put_u8(0);
+        }
+    }
+}
+
 impl<T: KwpWrite> KwpWrite for Vec<T> {
     fn message_size(&self) -> i32 {
         let mut size = 1;

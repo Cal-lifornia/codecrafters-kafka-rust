@@ -1,6 +1,10 @@
 use crate::{
     capabilities::CAPABILITIES,
-    kwp::{kwp_type::KwpWrite, response::KwpResponseBody},
+    kwp::{
+        kwp_type::KwpWrite,
+        request::KwpRequestHeaderV2,
+        response::{KwpResponse, KwpResponseBody, KwpResponseHeaderV0},
+    },
 };
 
 pub struct ApiVersionV4 {
@@ -25,6 +29,21 @@ impl ApiVersionV4 {
             api_keys: vec![],
             throttle_time_ms: 0,
             tag_buffer: 0,
+        }
+    }
+    pub fn create_response(header: &KwpRequestHeaderV2) -> KwpResponse<KwpResponseHeaderV0, Self> {
+        let response_header = KwpResponseHeaderV0 {
+            correlation_id: header.correlation_id,
+        };
+        match header.api_version {
+            0..4 => KwpResponse {
+                header: response_header,
+                body: Self::new(),
+            },
+            _ => KwpResponse {
+                header: response_header,
+                body: Self::error(35),
+            },
         }
     }
 }

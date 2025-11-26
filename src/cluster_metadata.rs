@@ -19,7 +19,10 @@ pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| 
 pub struct ClusterMetadata(Vec<RecordBatch>);
 impl KwpRead for ClusterMetadata {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
-        let mut out: Vec<RecordBatch> = KwpRead::parse(input)?;
+        let mut out: Vec<RecordBatch> = vec![];
+        while !input.is_empty() {
+            out.push(KwpRead::parse(input)?);
+        }
         out.sort_by(|a, b| a.base_offset.cmp(&b.base_offset));
         Ok(Self(out))
     }
@@ -127,10 +130,10 @@ impl KwpRead for RecordValue {
             12 => RecordKind::Feature(FeatureLevelRecord::parse(input)?),
             2 => RecordKind::Topic(TopicRecord::parse(input)?),
             3 => RecordKind::Partition(PartitionRecord::parse(input)?),
-            _ => {
+            n => {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::InvalidInput,
-                    "invalid record type",
+                    format!("invalid record type: {n}"),
                 ))
             }
         };

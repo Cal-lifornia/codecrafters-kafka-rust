@@ -1,0 +1,174 @@
+use std::{fs::File, io::Read, ops::Deref, sync::LazyLock};
+
+use integer_encoding::VarIntReader;
+use kafka_macro::{KwpRead, KwpWrite};
+
+use crate::kwp::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpWrite, Uuid};
+
+pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| {
+    let mut log =
+        File::open("/tmp/kraft-combined-logs/__cluster_metadata-0/00000000000000000000.log")
+            .expect("metadata log");
+    let mut buf = vec![];
+    let n = log.read_to_end(&mut buf).expect("read to end of file");
+    let metadata = &mut &buf[0..n];
+    ClusterMetadata::parse(metadata).expect("valid metadata")
+});
+
+pub struct ClusterMetadata(Vec<RecordBatch>);
+impl KwpRead for ClusterMetadata {
+    fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+        let mut out: Vec<RecordBatch> = KwpRead::parse(input)?;
+        out.sort_by(|a, b| a.base_offset.cmp(&b.base_offset));
+        Ok(Self(out))
+    }
+}
+
+impl ClusterMetadata {
+    pub fn get_topic(&self, topic_name: &CompactString) -> Option<TopicRecord> {
+        let mut out = None::<TopicRecord>;
+        for batch in &self.0 {
+            for record in &batch.records {
+                if let RecordKind::Topic(topic) = &record.value.kind {
+                    if topic_name.deref() == topic.topic_name.deref() {
+                        out = Some(topic.clone());
+                        break;
+                    }
+                }
+            }
+        }
+        out
+    }
+    pub fn get_partition_id(&self, topic_uuid: &Uuid) -> Vec<&PartitionRecord> {
+        let mut out = vec![];
+        for batch in &self.0 {
+            for record in &batch.records {
+                if let RecordKind::Partition(ref partition) = &record.value.kind {
+                    if topic_uuid.deref() == partition.topic_uuid.deref() {
+                        out.push(partition);
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+/// From the Kafka Metadata Log File https://binspec.org/kafka-cluster-metadata
+#[derive(KwpRead)]
+pub struct RecordBatch {
+    pub base_offset: i64,
+    pub batch_length: i32,
+    pub partition_leader_epoch: i32,
+    pub magic_byte: i8,
+    pub crc: i32,
+    pub attributes: i16,
+    pub last_offset_delta: i32,
+    // Unix timestamp in ms
+    pub base_timestamp: i64,
+    // Unix timestamp in ms
+    pub max_timestamp: i64,
+    pub producer_id: i64,
+    pub producer_epoch: i16,
+    pub base_sequence: i32,
+    // records_length: i32,
+    pub records: Vec<Record>,
+}
+
+#[derive(KwpRead)]
+pub struct Record {
+    pub length: i8,
+    // Unused, so can just be the default
+    pub attributes: i8,
+    pub timestamp_delta: i8,
+    pub offset_delta: i8,
+    pub key: KwpArray<u8>,
+    pub value: RecordValue,
+    pub headers: u8,
+}
+
+// #[derive(KwpWrite)]
+pub struct RecordValue {
+    pub frame_version: i8,
+    pub r_type: i8,
+    pub version: i8,
+    pub kind: RecordKind,
+}
+
+impl KwpRead for RecordValue {
+    fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+        input.read_varint::<isize>()?;
+        let frame_version = i8::parse(input)?;
+        let r_type = i8::parse(input)?;
+        let version = i8::parse(input)?;
+        let kind = match r_type {
+            12 => RecordKind::Feature(FeatureLevelRecord::parse(input)?),
+            2 => RecordKind::Topic(TopicRecord::parse(input)?),
+            3 => RecordKind::Partition(PartitionRecord::parse(input)?),
+            _ => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidInput,
+                    "invalid record type",
+                ))
+            }
+        };
+        Ok(Self {
+            frame_version,
+            r_type,
+            version,
+            kind,
+        })
+    }
+}
+
+pub enum RecordKind {
+    Feature(FeatureLevelRecord),
+    Topic(TopicRecord),
+    Partition(PartitionRecord),
+}
+
+// impl KwpWrite for RecordKind {
+//     fn message_size(&self) -> i32 {
+//         match self {
+//             RecordKind::Feature(feature) => feature.message_size(),
+//             RecordKind::Topic(topic_record) => topic_record.message_size(),
+//             RecordKind::Partition(partition) => partition.message_size(),
+//         }
+//     }
+//     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+//         match self {
+//             RecordKind::Feature(feature) => feature.write_to_buf(buf),
+//             RecordKind::Topic(topic_record) => topic_record.write_to_buf(buf),
+//             RecordKind::Partition(partition) => partition.write_to_buf(buf),
+//         }
+//     }
+// }
+
+#[derive(KwpRead, KwpWrite)]
+pub struct FeatureLevelRecord {
+    pub name: CompactString,
+    pub feature_level: i16,
+    pub tagged_fields: i8,
+}
+
+#[derive(KwpRead, KwpWrite, Clone)]
+pub struct TopicRecord {
+    pub topic_name: CompactString,
+    pub topic_uuid: Uuid,
+    pub tagged_fields: i8,
+}
+
+#[derive(KwpRead, KwpWrite)]
+pub struct PartitionRecord {
+    pub partition_id: i32,
+    pub topic_uuid: Uuid,
+    pub replica_array: CompactArray<i32>,
+    pub in_sync_replica_array: CompactArray<i32>,
+    pub removing_replica_array: CompactArray<i32>,
+    pub adding_replica_array: CompactArray<i32>,
+    pub leader: i32,
+    pub leader_epoch: i32,
+    pub partition_epoch: i32,
+    pub directories: CompactArray<Uuid>,
+    pub tagged_fields: i8,
+}

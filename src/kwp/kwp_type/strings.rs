@@ -1,6 +1,7 @@
 use std::io::Read;
 
 use bytes::{Bytes, BytesMut};
+use integer_encoding::{VarInt, VarIntReader};
 
 use crate::kwp::kwp_type::{KwpRead, KwpWrite};
 
@@ -60,9 +61,8 @@ pub struct KwpString(Bytes);
 
 impl KwpRead for CompactString {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
-        let len = u8::parse(input)?.saturating_sub(1);
-        println!("STRING LEN {len}");
-        let (split, rest) = input.split_at(len as usize);
+        let len: usize = input.read_varint()?;
+        let (split, rest) = input.split_at(len - 1);
         *input = rest;
         Ok(Self(Bytes::copy_from_slice(split)))
     }
@@ -70,11 +70,11 @@ impl KwpRead for CompactString {
 
 impl KwpWrite for CompactString {
     fn message_size(&self) -> i32 {
-        (self.len() as i32) + 1
+        (self.len() + self.len().required_space()) as i32
     }
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-        let len = (self.len() as u8).saturating_add(1);
-        len.write_to_buf(buf);
+        let len = (self.len()).saturating_add(1).encode_var_vec();
+        buf.put_slice(&len);
         buf.put_slice(self);
     }
 }

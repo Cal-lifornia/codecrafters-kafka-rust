@@ -1,12 +1,14 @@
+use kafka_macro::KwpWrite;
+
 use crate::{
     capabilities::CAPABILITIES,
     kwp::{
-        kwp_type::KwpWrite,
         request::KwpRequestHeaderV2,
         response::{KwpResponse, KwpResponseBody, KwpResponseHeaderV0},
     },
 };
 
+#[derive(KwpWrite)]
 pub struct ApiVersionV4 {
     error_code: i16,
     api_keys: Vec<ApiKeyVersion>,
@@ -56,21 +58,22 @@ impl Default for ApiVersionV4 {
 
 impl KwpResponseBody for ApiVersionV4 {}
 
-impl KwpWrite for ApiVersionV4 {
-    fn message_size(&self) -> i32 {
-        self.error_code.message_size()
-            + self.api_keys.message_size()
-            + self.throttle_time_ms.message_size()
-            + self.tag_buffer.message_size()
-    }
-    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-        self.error_code.write_to_buf(buf);
-        self.api_keys.write_to_buf(buf);
-        self.throttle_time_ms.write_to_buf(buf);
-        self.tag_buffer.write_to_buf(buf);
-    }
-}
+// impl KwpWrite for ApiVersionV4 {
+//     fn message_size(&self) -> i32 {
+//         self.error_code.message_size()
+//             + self.api_keys.message_size()
+//             + self.throttle_time_ms.message_size()
+//             + self.tag_buffer.message_size()
+//     }
+//     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+//         self.error_code.write_to_buf(buf);
+//         self.api_keys.write_to_buf(buf);
+//         self.throttle_time_ms.write_to_buf(buf);
+//         self.tag_buffer.write_to_buf(buf);
+//     }
+// }
 
+#[derive(KwpWrite)]
 pub struct ApiKeyVersion {
     pub api_key: i16,
     pub min_version: i16,
@@ -93,17 +96,17 @@ impl ApiKeyVersion {
     }
 }
 
-impl KwpWrite for ApiKeyVersion {
-    fn message_size(&self) -> i32 {
-        self.api_key.message_size()
-            + self.min_version.message_size()
-            + self.max_version.message_size()
-            + self.tag_buffer.message_size()
-    }
-    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-        self.api_key.write_to_buf(buf);
-        self.min_version.write_to_buf(buf);
-        self.max_version.write_to_buf(buf);
-        self.tag_buffer.write_to_buf(buf);
-    }
-}
+// impl KwpWrite for ApiKeyVersion {
+//     fn message_size(&self) -> i32 {
+//         self.api_key.message_size()
+//             + self.min_version.message_size()
+//             + self.max_version.message_size()
+//             + self.tag_buffer.message_size()
+//     }
+//     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+//         self.api_key.write_to_buf(buf);
+//         self.min_version.write_to_buf(buf);
+//         self.max_version.write_to_buf(buf);
+//         self.tag_buffer.write_to_buf(buf);
+//     }
+// }

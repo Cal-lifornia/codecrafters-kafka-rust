@@ -1,6 +1,8 @@
-use crate::kwp::kwp_type::{KwpRead, KwpString, NullableString};
+use kafka_macro::KwpRead;
 
-#[derive(Debug)]
+use crate::kwp::kwp_type::NullableString;
+
+#[derive(Debug, KwpRead)]
 pub struct KwpRequestHeaderV2 {
     pub api_key: i16,
     pub api_version: i16,
@@ -9,14 +11,14 @@ pub struct KwpRequestHeaderV2 {
     pub tag_buffer: u8,
 }
 
-impl KwpRead for KwpRequestHeaderV2 {
-    fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
-        Ok(Self {
-            api_key: KwpRead::parse(input)?,
-            api_version: KwpRead::parse(input)?,
-            correlation_id: KwpRead::parse(input)?,
-            client_id: KwpRead::parse(input)?,
-            tag_buffer: KwpRead::parse(input)?,
-        })
-    }
-}
+// impl KwpRead for KwpRequestHeaderV2 {
+//     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+//         Ok(Self {
+//             api_key: KwpRead::parse(input)?,
+//             api_version: KwpRead::parse(input)?,
+//             correlation_id: KwpRead::parse(input)?,
+//             client_id: KwpRead::parse(input)?,
+//             tag_buffer: KwpRead::parse(input)?,
+//         })
+//     }
+// }

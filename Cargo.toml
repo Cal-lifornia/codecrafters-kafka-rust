@@ -6,8 +6,14 @@ edition = "2021"
 rust-version = "1.80"
 
 [dependencies]
+kafka-macro = { path = "./kafka-macro", version = "0.1.0" }
+
 anyhow = "1.0.68"                                   # error handling
 async-trait = "0.1.89"
 bytes = "1.3.0"                                     # helps manage buffers
 thiserror = "1.0.38"                                # error handling
 tokio = { version = "1.48.0", features = ["full"] }
+integer-encoding = "4.1.0"                          # Varint encoding and decoding
+[workspace]
+resolver = "2"
+members = ["kafka-macro"]

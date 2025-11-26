@@ -48,3 +48,4 @@ kwp_read_num!("u8", u8);
 kwp_read_num!("i8", i8);
 kwp_read_num!("i16", i16);
 kwp_read_num!("i32", i32);
+kwp_read_num!("i64", i64);

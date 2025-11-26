@@ -15,6 +15,7 @@ pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| 
     ClusterMetadata::parse(metadata).expect("valid metadata")
 });
 
+#[derive(Debug)]
 pub struct ClusterMetadata(Vec<RecordBatch>);
 impl KwpRead for ClusterMetadata {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
@@ -25,6 +26,27 @@ impl KwpRead for ClusterMetadata {
 }
 
 impl ClusterMetadata {
+    pub fn print_all_topic_names(&self) {
+        for batch in &self.0 {
+            for record in &batch.records {
+                if let RecordKind::Topic(ref topic) = &record.value.kind {
+                    print!(
+                        "{}",
+                        String::from_utf8(topic.topic_name.to_vec()).expect("valid utf-8")
+                    );
+                }
+            }
+        }
+        println!()
+    }
+    pub fn print_all_record_kinds(&self) {
+        for batch in &self.0 {
+            for record in &batch.records {
+                print!("{}", record.value.r_type);
+            }
+        }
+        println!()
+    }
     pub fn get_topic(&self, topic_name: &CompactString) -> Option<TopicRecord> {
         let mut out = None::<TopicRecord>;
         for batch in &self.0 {
@@ -55,7 +77,7 @@ impl ClusterMetadata {
 }
 
 /// From the Kafka Metadata Log File https://binspec.org/kafka-cluster-metadata
-#[derive(KwpRead)]
+#[derive(KwpRead, Debug)]
 pub struct RecordBatch {
     pub base_offset: i64,
     pub batch_length: i32,
@@ -75,7 +97,7 @@ pub struct RecordBatch {
     pub records: Vec<Record>,
 }
 
-#[derive(KwpRead)]
+#[derive(KwpRead, Debug)]
 pub struct Record {
     pub length: i8,
     // Unused, so can just be the default
@@ -87,7 +109,7 @@ pub struct Record {
     pub headers: u8,
 }
 
-// #[derive(KwpWrite)]
+#[derive(Debug)]
 pub struct RecordValue {
     pub frame_version: i8,
     pub r_type: i8,
@@ -121,6 +143,7 @@ impl KwpRead for RecordValue {
     }
 }
 
+#[derive(Debug)]
 pub enum RecordKind {
     Feature(FeatureLevelRecord),
     Topic(TopicRecord),
@@ -144,21 +167,21 @@ pub enum RecordKind {
 //     }
 // }
 
-#[derive(KwpRead, KwpWrite)]
+#[derive(KwpRead, Debug)]
 pub struct FeatureLevelRecord {
     pub name: CompactString,
     pub feature_level: i16,
     pub tagged_fields: i8,
 }
 
-#[derive(KwpRead, KwpWrite, Clone)]
+#[derive(KwpRead, Debug, Clone)]
 pub struct TopicRecord {
     pub topic_name: CompactString,
     pub topic_uuid: Uuid,
     pub tagged_fields: i8,
 }
 
-#[derive(KwpRead, KwpWrite)]
+#[derive(KwpRead, Debug)]
 pub struct PartitionRecord {
     pub partition_id: i32,
     pub topic_uuid: Uuid,

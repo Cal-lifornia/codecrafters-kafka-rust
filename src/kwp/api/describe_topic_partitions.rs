@@ -1,3 +1,5 @@
+use std::ops::Deref;
+
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
@@ -33,11 +35,13 @@ impl KwpResponseBody for DescribeTopicPartitionResponse {}
 impl From<DescribeTopicPartitionRequest> for DescribeTopicPartitionResponse {
     fn from(value: DescribeTopicPartitionRequest) -> Self {
         let metadata = &KAFKA_CLUSTER_METADATA;
+        println!("METADATA {:#?}", metadata.deref());
         let topic_response: Vec<TopicResponse> = value
             .topics
             .iter()
             .map(|topic| {
                 if let Some(topic_record) = metadata.get_topic(&topic.name) {
+                    println!("VALID TOPIC; TOPIC_UUID: {:#x}", *topic_record.topic_uuid);
                     let partitions: Vec<TopicPartition> = metadata
                         .get_partition_id(&topic_record.topic_uuid)
                         .iter()

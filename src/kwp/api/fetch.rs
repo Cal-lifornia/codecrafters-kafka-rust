@@ -1,7 +1,7 @@
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
-    cluster_metadata::Record,
+    cluster_metadata::{Record, KAFKA_CLUSTER_METADATA},
     kwp::{
         kwp_type::{CompactArray, CompactString, Uuid},
         response::KwpResponseBody,
@@ -38,7 +38,7 @@ pub struct FetchRequestPartition {
     current_leader_epoch: i32,
     fetch_offset: i64,
     last_fetched_epoch: i32,
-    log_start_offset: i32,
+    log_start_offset: i64,
     partition_max_bytes: i32,
     tagged_fields: i8,
 }
@@ -91,6 +91,7 @@ pub struct FetchResponsePartition {
     aborted_transactions: CompactArray<FetchResponseAbortedTransactions>,
     preferred_read_replica: i32,
     records: CompactArray<Record>,
+    tagged_fields: i8,
 }
 
 #[derive(KwpWrite)]
@@ -98,4 +99,42 @@ pub struct FetchResponseAbortedTransactions {
     producer_id: i64,
     first_offset: i64,
     tagged_fields: i8,
+}
+
+impl From<FetchRequest> for FetchResponse {
+    fn from(value: FetchRequest) -> Self {
+        let metadata = &KAFKA_CLUSTER_METADATA;
+        let responses: Vec<FetchResponseTopic> = value
+            .topics
+            .iter()
+            .map(|topic| {
+                if let Some(_record_topic) = metadata.get_topic_from_uuid(&topic.topic_uuid) {
+                    todo!()
+                } else {
+                    FetchResponseTopic {
+                        topic_id: topic.topic_uuid.clone(),
+                        partitions: CompactArray::from(vec![FetchResponsePartition {
+                            partition_index: 0,
+                            error_code: 100,
+                            high_watermark: 0,
+                            last_stable_offset: 0,
+                            log_start_offset: 0,
+                            aborted_transactions: vec![].into(),
+                            preferred_read_replica: 0,
+                            records: vec![].into(),
+                            tagged_fields: 0,
+                        }]),
+                        tagged_fields: 0,
+                    }
+                }
+            })
+            .collect();
+        Self {
+            throttle_time_ms: 0,
+            error_code: 0,
+            session_id: 0,
+            responses: responses.into(),
+            tagged_fields: 0,
+        }
+    }
 }

@@ -30,28 +30,21 @@ impl KwpRead for ClusterMetadata {
 }
 
 impl ClusterMetadata {
-    pub fn print_all_topic_names(&self) {
+    pub fn get_topic_from_uuid(&self, topic_uuid: &Uuid) -> Option<TopicRecord> {
+        let mut out = None::<TopicRecord>;
         for batch in &self.0 {
             for record in &*batch.records {
-                if let RecordKind::Topic(ref topic) = &record.value.kind {
-                    print!(
-                        "{}",
-                        String::from_utf8(topic.topic_name.to_vec()).expect("valid utf-8")
-                    );
+                if let RecordKind::Topic(topic) = &record.value.kind {
+                    if topic_uuid.deref() == topic.topic_uuid.deref() {
+                        out = Some(topic.clone());
+                        break;
+                    }
                 }
             }
         }
-        println!()
+        out
     }
-    pub fn print_all_record_kinds(&self) {
-        for batch in &self.0 {
-            for record in &*batch.records {
-                print!("{}", record.value.r_type);
-            }
-        }
-        println!()
-    }
-    pub fn get_topic(&self, topic_name: &CompactString) -> Option<TopicRecord> {
+    pub fn get_topic_from_name(&self, topic_name: &CompactString) -> Option<TopicRecord> {
         let mut out = None::<TopicRecord>;
         for batch in &self.0 {
             for record in &*batch.records {

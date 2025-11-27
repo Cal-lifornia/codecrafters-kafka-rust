@@ -29,9 +29,9 @@ pub async fn handle_stream(stream: &mut tokio::net::TcpStream) -> std::io::Resul
                 let mut buf = BytesMut::new();
                 match header.api_key {
                     1 => {
-                        let _ = FetchRequest::parse(input)?;
+                        let request_body = FetchRequest::parse(input)?;
                         let response_header = KwpResponseHeaderV1::from(header);
-                        let response_body = FetchResponse::empty();
+                        let response_body = FetchResponse::from(request_body);
                         let response = KwpResponse {
                             header: response_header,
                             body: response_body,

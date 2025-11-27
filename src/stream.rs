@@ -21,8 +21,8 @@ pub async fn handle_stream(stream: &mut tokio::net::TcpStream) -> std::io::Resul
                 println!("MESSAGE_SIZE: {message_size}");
 
                 let header = KwpRequestHeaderV2::parse(input)?;
-                let client_id = String::from_utf8(header.client_id.to_vec()).expect("Valid utf-8");
-                println!("header client_id: {client_id}");
+                // let client_id = String::from_utf8(header.client_id.to_vec()).expect("Valid utf-8");
+                // println!("header client_id: {client_id}");
                 let mut buf = BytesMut::new();
                 match header.api_key {
                     18 => {

@@ -3,7 +3,7 @@ use std::ops::Deref;
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
-    cluster_metadata::{PartitionRecord, KAFKA_CLUSTER_METADATA},
+    cluster_metadata::KAFKA_CLUSTER_METADATA,
     kwp::{
         kwp_type::{CompactArray, CompactString, Uuid},
         response::KwpResponseBody,
@@ -13,12 +13,14 @@ use crate::{
 #[derive(KwpRead)]
 pub struct DescribeTopicPartitionRequest {
     topics: CompactArray<TopicRequest>,
+    #[allow(unused)]
     tagged_fields: i8,
 }
 
 #[derive(KwpRead)]
 pub struct TopicRequest {
     name: CompactString,
+    #[allow(unused)]
     tagged_fields: i8,
 }
 
@@ -35,13 +37,13 @@ impl KwpResponseBody for DescribeTopicPartitionResponse {}
 impl From<DescribeTopicPartitionRequest> for DescribeTopicPartitionResponse {
     fn from(value: DescribeTopicPartitionRequest) -> Self {
         let metadata = &KAFKA_CLUSTER_METADATA;
-        println!("METADATA {:#?}", metadata.deref());
+        // println!("METADATA {:#?}", metadata.deref());
         let topic_response: Vec<TopicResponse> = value
             .topics
             .iter()
             .map(|topic| {
                 if let Some(topic_record) = metadata.get_topic(&topic.name) {
-                    println!("VALID TOPIC; TOPIC_UUID: {:#x}", *topic_record.topic_uuid);
+                    // println!("VALID TOPIC; TOPIC_UUID: {:#x}", *topic_record.topic_uuid);
                     let partitions: Vec<TopicPartition> = metadata
                         .get_partition_id(&topic_record.topic_uuid)
                         .iter()

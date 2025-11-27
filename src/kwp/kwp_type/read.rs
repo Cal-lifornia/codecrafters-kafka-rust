@@ -7,7 +7,7 @@ pub trait KwpRead: Sized {
 impl<T: KwpRead> KwpRead for Vec<T> {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
         let len = u8::parse(input)?.saturating_sub(1);
-        println!("VEC_LEN: {len}");
+        // println!("VEC_LEN: {len}");
         let mut out = vec![];
         for _ in 0..len {
             out.push(T::parse(input)?);

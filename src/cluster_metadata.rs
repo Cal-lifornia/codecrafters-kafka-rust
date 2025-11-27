@@ -1,9 +1,8 @@
 use std::{fs::File, io::Read, ops::Deref, sync::LazyLock};
 
-use integer_encoding::VarIntReader;
-use kafka_macro::{KwpRead, KwpWrite};
+use kafka_macro::KwpRead;
 
-use crate::kwp::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpWrite, Uuid};
+use crate::kwp::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, Uuid};
 
 pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| {
     let mut log =
@@ -31,7 +30,7 @@ impl KwpRead for ClusterMetadata {
 impl ClusterMetadata {
     pub fn print_all_topic_names(&self) {
         for batch in &self.0 {
-            for record in &batch.records {
+            for record in &*batch.records {
                 if let RecordKind::Topic(ref topic) = &record.value.kind {
                     print!(
                         "{}",
@@ -44,7 +43,7 @@ impl ClusterMetadata {
     }
     pub fn print_all_record_kinds(&self) {
         for batch in &self.0 {
-            for record in &batch.records {
+            for record in &*batch.records {
                 print!("{}", record.value.r_type);
             }
         }
@@ -53,7 +52,7 @@ impl ClusterMetadata {
     pub fn get_topic(&self, topic_name: &CompactString) -> Option<TopicRecord> {
         let mut out = None::<TopicRecord>;
         for batch in &self.0 {
-            for record in &batch.records {
+            for record in &*batch.records {
                 if let RecordKind::Topic(topic) = &record.value.kind {
                     if topic_name.deref() == topic.topic_name.deref() {
                         out = Some(topic.clone());
@@ -67,7 +66,7 @@ impl ClusterMetadata {
     pub fn get_partition_id(&self, topic_uuid: &Uuid) -> Vec<&PartitionRecord> {
         let mut out = vec![];
         for batch in &self.0 {
-            for record in &batch.records {
+            for record in batch.records.deref() {
                 if let RecordKind::Partition(ref partition) = &record.value.kind {
                     if topic_uuid.deref() == partition.topic_uuid.deref() {
                         out.push(partition);
@@ -97,17 +96,18 @@ pub struct RecordBatch {
     pub producer_epoch: i16,
     pub base_sequence: i32,
     // records_length: i32,
-    pub records: Vec<Record>,
+    pub records: KwpArray<Record>,
 }
 
 #[derive(KwpRead, Debug)]
 pub struct Record {
-    pub length: i8,
+    pub length: KwpVarInt,
     // Unused, so can just be the default
     pub attributes: i8,
-    pub timestamp_delta: i8,
-    pub offset_delta: i8,
-    pub key: KwpArray<u8>,
+    pub timestamp_delta: KwpVarInt,
+    pub offset_delta: KwpVarInt,
+    pub key: CompactArray<u8>,
+    pub value_length: KwpVarInt,
     pub value: RecordValue,
     pub headers: u8,
 }
@@ -122,7 +122,6 @@ pub struct RecordValue {
 
 impl KwpRead for RecordValue {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
-        input.read_varint::<isize>()?;
         let frame_version = i8::parse(input)?;
         let r_type = i8::parse(input)?;
         let version = i8::parse(input)?;

@@ -1,6 +1,4 @@
-use std::io::Read;
-
-use bytes::{Bytes, BytesMut};
+use bytes::Bytes;
 use integer_encoding::{VarInt, VarIntReader};
 
 use crate::kwp::kwp_type::{KwpRead, KwpWrite};

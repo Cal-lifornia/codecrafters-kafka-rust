@@ -73,11 +73,12 @@ impl<T> From<Vec<T>> for CompactArray<T> {
 impl<T: KwpRead> KwpRead for CompactArray<T> {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
         let len: usize = input.read_varint()?;
+        let len = len.saturating_sub(1);
         if len == 0 {
             Ok(Self(vec![]))
         } else {
             let mut out: Vec<T> = vec![];
-            for _ in 0..(len - 1) {
+            for _ in 0..len {
                 out.push(T::parse(input)?);
             }
             Ok(CompactArray(out))

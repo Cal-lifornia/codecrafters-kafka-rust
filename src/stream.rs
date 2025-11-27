@@ -2,10 +2,13 @@ use bytes::BytesMut;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::kwp::{
-    api::{DescribeTopicPartitionRequest, DescribeTopicPartitionResponse},
+    api::{
+        ApiVersionV4, DescribeTopicPartitionRequest, DescribeTopicPartitionResponse, FetchRequest,
+        FetchResponse,
+    },
     kwp_type::{KwpRead, KwpWrite},
     request::KwpRequestHeaderV2,
-    response::{ApiVersionV4, KwpResponse, KwpResponseHeaderV1},
+    response::{KwpResponse, KwpResponseHeaderV1},
 };
 
 pub async fn handle_stream(stream: &mut tokio::net::TcpStream) -> std::io::Result<()> {
@@ -25,6 +28,16 @@ pub async fn handle_stream(stream: &mut tokio::net::TcpStream) -> std::io::Resul
                 // println!("header client_id: {client_id}");
                 let mut buf = BytesMut::new();
                 match header.api_key {
+                    1 => {
+                        let _ = FetchRequest::parse(input)?;
+                        let response_header = KwpResponseHeaderV1::from(header);
+                        let response_body = FetchResponse::empty();
+                        let response = KwpResponse {
+                            header: response_header,
+                            body: response_body,
+                        };
+                        response.write_to_buf(&mut buf);
+                    }
                     18 => {
                         let response = ApiVersionV4::create_response(&header);
                         response.write_to_buf(&mut buf);

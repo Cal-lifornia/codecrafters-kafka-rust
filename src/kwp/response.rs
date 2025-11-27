@@ -1,4 +1,23 @@
-use crate::kwp::{kwp_type::KwpWrite, request::KwpRequestHeaderV2, response::KwpResponseHeader};
+use crate::kwp::{kwp_type::KwpWrite, request::KwpRequestHeaderV2};
+
+pub trait KwpResponseBody: KwpWrite + Sized {}
+
+pub trait KwpResponseHeader: KwpWrite + Sized {}
+pub struct KwpResponse<H: KwpResponseHeader, B: KwpResponseBody> {
+    pub header: H,
+    pub body: B,
+}
+
+impl<H: KwpResponseHeader, B: KwpResponseBody> KwpWrite for KwpResponse<H, B> {
+    fn message_size(&self) -> i32 {
+        self.header.message_size() + self.body.message_size()
+    }
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        self.message_size().write_to_buf(buf);
+        self.header.write_to_buf(buf);
+        self.body.write_to_buf(buf);
+    }
+}
 
 pub struct KwpResponseHeaderV0 {
     pub correlation_id: i32,

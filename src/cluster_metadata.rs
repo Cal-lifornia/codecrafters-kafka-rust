@@ -1,8 +1,10 @@
 use std::{fs::File, io::Read, ops::Deref, sync::LazyLock};
 
-use kafka_macro::KwpRead;
+use kafka_macro::{KwpRead, KwpWrite};
 
-use crate::kwp::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, Uuid};
+use crate::kwp::kwp_type::{
+    CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, KwpWrite, Uuid,
+};
 
 pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| {
     let mut log =
@@ -63,13 +65,13 @@ impl ClusterMetadata {
         }
         out
     }
-    pub fn get_partition_id(&self, topic_uuid: &Uuid) -> Vec<&PartitionRecord> {
-        let mut out = vec![];
+    pub fn get_partition_id(&self, topic_uuid: &Uuid) -> Vec<PartitionRecord> {
+        let mut out: Vec<PartitionRecord> = vec![];
         for batch in &self.0 {
             for record in batch.records.deref() {
-                if let RecordKind::Partition(ref partition) = &record.value.kind {
+                if let RecordKind::Partition(partition) = &record.value.kind {
                     if topic_uuid.deref() == partition.topic_uuid.deref() {
-                        out.push(partition);
+                        out.push(partition.clone());
                     }
                 }
             }
@@ -99,7 +101,7 @@ pub struct RecordBatch {
     pub records: KwpArray<Record>,
 }
 
-#[derive(KwpRead, Debug)]
+#[derive(KwpRead, Debug, KwpWrite)]
 pub struct Record {
     pub length: KwpVarInt,
     // Unused, so can just be the default
@@ -112,7 +114,7 @@ pub struct Record {
     pub headers: u8,
 }
 
-#[derive(Debug)]
+#[derive(Debug, KwpWrite)]
 pub struct RecordValue {
     pub frame_version: i8,
     pub r_type: i8,
@@ -152,38 +154,38 @@ pub enum RecordKind {
     Partition(PartitionRecord),
 }
 
-// impl KwpWrite for RecordKind {
-//     fn message_size(&self) -> i32 {
-//         match self {
-//             RecordKind::Feature(feature) => feature.message_size(),
-//             RecordKind::Topic(topic_record) => topic_record.message_size(),
-//             RecordKind::Partition(partition) => partition.message_size(),
-//         }
-//     }
-//     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-//         match self {
-//             RecordKind::Feature(feature) => feature.write_to_buf(buf),
-//             RecordKind::Topic(topic_record) => topic_record.write_to_buf(buf),
-//             RecordKind::Partition(partition) => partition.write_to_buf(buf),
-//         }
-//     }
-// }
+impl KwpWrite for RecordKind {
+    fn message_size(&self) -> i32 {
+        match self {
+            RecordKind::Feature(feature) => feature.message_size(),
+            RecordKind::Topic(topic_record) => topic_record.message_size(),
+            RecordKind::Partition(partition) => partition.message_size(),
+        }
+    }
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        match self {
+            RecordKind::Feature(feature) => feature.write_to_buf(buf),
+            RecordKind::Topic(topic_record) => topic_record.write_to_buf(buf),
+            RecordKind::Partition(partition) => partition.write_to_buf(buf),
+        }
+    }
+}
 
-#[derive(KwpRead, Debug)]
+#[derive(KwpRead, Debug, KwpWrite)]
 pub struct FeatureLevelRecord {
     pub name: CompactString,
     pub feature_level: i16,
     pub tagged_fields: i8,
 }
 
-#[derive(KwpRead, Debug, Clone)]
+#[derive(KwpRead, Debug, Clone, KwpWrite)]
 pub struct TopicRecord {
     pub topic_name: CompactString,
     pub topic_uuid: Uuid,
     pub tagged_fields: i8,
 }
 
-#[derive(KwpRead, Debug)]
+#[derive(KwpRead, Debug, Clone, KwpWrite)]
 pub struct PartitionRecord {
     pub partition_id: i32,
     pub topic_uuid: Uuid,

@@ -1,0 +1,101 @@
+use kafka_macro::{KwpRead, KwpWrite};
+
+use crate::{
+    cluster_metadata::Record,
+    kwp::{
+        kwp_type::{CompactArray, CompactString, Uuid},
+        response::KwpResponseBody,
+    },
+};
+
+#[derive(KwpRead)]
+#[allow(unused)]
+pub struct FetchRequest {
+    max_wait_ms: i32,
+    min_bytes: i32,
+    max_bytes: i32,
+    isolation_level: i8,
+    session_id: i32,
+    session_epoch: i32,
+    topics: CompactArray<FetchRequestTopic>,
+    forgotten_topics: CompactArray<FetchRequestForgottenTopics>,
+    rack_id: CompactString,
+    tagged_fields: i8,
+}
+
+#[derive(KwpRead)]
+#[allow(unused)]
+pub struct FetchRequestTopic {
+    topic_uuid: Uuid,
+    partitions: CompactArray<FetchRequestPartition>,
+    tagged_fields: i8,
+}
+
+#[derive(KwpRead)]
+#[allow(unused)]
+pub struct FetchRequestPartition {
+    partition: i32,
+    current_leader_epoch: i32,
+    fetch_offset: i64,
+    last_fetched_epoch: i32,
+    log_start_offset: i32,
+    partition_max_bytes: i32,
+    tagged_fields: i8,
+}
+
+#[derive(KwpRead)]
+#[allow(unused)]
+pub struct FetchRequestForgottenTopics {
+    topic_id: Uuid,
+    partitions: CompactArray<i32>,
+    tagged_fields: i8,
+}
+
+#[derive(KwpWrite)]
+pub struct FetchResponse {
+    throttle_time_ms: i32,
+    error_code: i16,
+    session_id: i32,
+    responses: CompactArray<FetchResponseTopic>,
+    tagged_fields: i8,
+}
+
+impl KwpResponseBody for FetchResponse {}
+
+impl FetchResponse {
+    pub fn empty() -> Self {
+        Self {
+            throttle_time_ms: 0,
+            error_code: 0,
+            session_id: 0,
+            responses: vec![].into(),
+            tagged_fields: 0,
+        }
+    }
+}
+
+#[derive(KwpWrite)]
+pub struct FetchResponseTopic {
+    topic_id: Uuid,
+    partitions: CompactArray<FetchResponsePartition>,
+    tagged_fields: i8,
+}
+
+#[derive(KwpWrite)]
+pub struct FetchResponsePartition {
+    partition_index: i32,
+    error_code: i16,
+    high_watermark: i64,
+    last_stable_offset: i64,
+    log_start_offset: i64,
+    aborted_transactions: CompactArray<FetchResponseAbortedTransactions>,
+    preferred_read_replica: i32,
+    records: CompactArray<Record>,
+}
+
+#[derive(KwpWrite)]
+pub struct FetchResponseAbortedTransactions {
+    producer_id: i64,
+    first_offset: i64,
+    tagged_fields: i8,
+}

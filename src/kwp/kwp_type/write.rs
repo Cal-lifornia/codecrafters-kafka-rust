@@ -48,3 +48,4 @@ kwp_write_num!("u8", u8);
 kwp_write_num!("i8", i8);
 kwp_write_num!("i16", i16);
 kwp_write_num!("i32", i32);
+kwp_write_num!("i64", i64);

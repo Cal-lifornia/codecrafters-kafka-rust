@@ -4,7 +4,7 @@ use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
     kwp_type::{CompactArray, CompactNullableBytes, CompactString, Uuid},
-    log_file::KAFKA_CLUSTER_METADATA,
+    records::KAFKA_CLUSTER_METADATA,
     response::KwpResponseBody,
 };
 

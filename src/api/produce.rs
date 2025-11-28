@@ -1,11 +1,13 @@
-use std::ops::Deref;
+use std::{fs::File, io::Write, ops::Deref};
 
-use bytes::Bytes;
+use bytes::{BufMut, Bytes};
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
-    kwp_type::{CompactArray, CompactNullableBytes, CompactNullableString, CompactString},
-    log_file::{KafkaLog, RecordBatch, KAFKA_CLUSTER_METADATA},
+    kwp_type::{
+        CompactArray, CompactNullableBytes, CompactNullableString, CompactString, KwpWrite,
+    },
+    records::{RecordBatch, KAFKA_CLUSTER_METADATA},
     response::KwpResponseBody,
 };
 
@@ -101,6 +103,21 @@ impl From<ProduceRequest> for ProduceResponse {
                             if let Some(_partition_rec) = metadata
                                 .get_partition_record(&topic_rec.topic_uuid, partition.index)
                             {
+                                let file_path = format!(
+                                    "/tmp/kraft-combined-logs/{}-{}/00000000000000000000.log",
+                                    String::from_utf8(topic_rec.topic_name.to_vec())
+                                        .expect("valid utf-8"),
+                                    partition.index
+                                );
+                                let mut file = File::options()
+                                    .write(true)
+                                    .truncate(true)
+                                    .create(true)
+                                    .open(file_path)
+                                    .expect("open file");
+                                let mut buf = Vec::new();
+                                buf.put_slice(partition.records.deref());
+                                file.write_all(&buf).expect("valid write");
                                 out = ProduceResponsePartition {
                                     index: partition.index,
                                     error_code: 0,

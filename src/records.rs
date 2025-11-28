@@ -4,28 +4,28 @@ use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, KwpWrite, Uuid};
 
-pub static KAFKA_CLUSTER_METADATA: LazyLock<KafkaLog> = LazyLock::new(|| {
-    KafkaLog::open_log_file(
+pub static KAFKA_CLUSTER_METADATA: LazyLock<BatchRecordSet> = LazyLock::new(|| {
+    BatchRecordSet::open_log_file(
         "/tmp/kraft-combined-logs/__cluster_metadata-0/00000000000000000000.log",
     )
     .expect("valid log file")
 });
 
 #[derive(Debug)]
-pub struct KafkaLog(Vec<RecordBatch>);
+pub struct BatchRecordSet(Vec<RecordBatch>);
 
-impl FromIterator<RecordBatch> for KafkaLog {
+impl FromIterator<RecordBatch> for BatchRecordSet {
     fn from_iter<T: IntoIterator<Item = RecordBatch>>(iter: T) -> Self {
         Self(iter.into_iter().collect())
     }
 }
-impl<'a> FromIterator<&'a RecordBatch> for KafkaLog {
+impl<'a> FromIterator<&'a RecordBatch> for BatchRecordSet {
     fn from_iter<T: IntoIterator<Item = &'a RecordBatch>>(iter: T) -> Self {
         Self(iter.into_iter().cloned().collect())
     }
 }
 
-impl KwpRead for KafkaLog {
+impl KwpRead for BatchRecordSet {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
         let mut out: Vec<RecordBatch> = vec![];
         while !input.is_empty() {
@@ -36,7 +36,7 @@ impl KwpRead for KafkaLog {
     }
 }
 
-impl KafkaLog {
+impl BatchRecordSet {
     pub fn records(&self) -> Vec<RecordBatch> {
         self.0.clone()
     }
@@ -135,13 +135,13 @@ pub struct Record {
     pub timestamp_delta: KwpVarInt,
     pub offset_delta: KwpVarInt,
     pub key: CompactArray<u8>,
-    pub value_length: KwpVarInt,
     pub value: RecordValue,
     pub headers: u8,
 }
 
 #[derive(Debug, KwpWrite, Clone)]
 pub struct RecordValue {
+    pub value_length: KwpVarInt,
     pub frame_version: i8,
     pub r_type: i8,
     pub version: i8,
@@ -150,6 +150,7 @@ pub struct RecordValue {
 
 impl KwpRead for RecordValue {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+        let value_length = KwpVarInt::parse(input)?;
         let frame_version = i8::parse(input)?;
         let r_type = i8::parse(input)?;
         let version = i8::parse(input)?;
@@ -161,10 +162,19 @@ impl KwpRead for RecordValue {
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::InvalidInput,
                     format!("invalid record type: {n}"),
-                ))
+                ));
+                // println!("invalid record type: {n}");
+                // let size = *value_length as i32
+                //     - r_type.message_size()
+                //     - frame_version.message_size()
+                //     - version.message_size();
+                // let (split, rest) = input.split_at(size as usize);
+                // *input = rest;
+                // RecordKind::Bytes(bytes::Bytes::copy_from_slice(split))
             }
         };
         Ok(Self {
+            value_length,
             frame_version,
             r_type,
             version,
@@ -178,6 +188,7 @@ pub enum RecordKind {
     Feature(FeatureLevelRecord),
     Topic(TopicRecord),
     Partition(PartitionRecord),
+    Bytes(bytes::Bytes),
 }
 
 impl KwpWrite for RecordKind {
@@ -186,6 +197,7 @@ impl KwpWrite for RecordKind {
             RecordKind::Feature(feature) => feature.message_size(),
             RecordKind::Topic(topic_record) => topic_record.message_size(),
             RecordKind::Partition(partition) => partition.message_size(),
+            RecordKind::Bytes(out) => out.len() as i32,
         }
     }
     fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
@@ -193,6 +205,7 @@ impl KwpWrite for RecordKind {
             RecordKind::Feature(feature) => feature.write_to_buf(buf),
             RecordKind::Topic(topic_record) => topic_record.write_to_buf(buf),
             RecordKind::Partition(partition) => partition.write_to_buf(buf),
+            RecordKind::Bytes(out) => buf.put_slice(out),
         }
     }
 }

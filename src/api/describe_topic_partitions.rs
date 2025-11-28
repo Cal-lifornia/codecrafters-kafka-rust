@@ -2,7 +2,7 @@ use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
     kwp_type::{CompactArray, CompactString, Uuid},
-    log_file::{PartitionRecord, KAFKA_CLUSTER_METADATA},
+    records::{PartitionRecord, KAFKA_CLUSTER_METADATA},
     response::KwpResponseBody,
 };
 

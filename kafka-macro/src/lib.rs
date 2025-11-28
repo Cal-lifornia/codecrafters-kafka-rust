@@ -1,5 +1,5 @@
 use quote::{quote, quote_spanned};
-use syn::spanned::Spanned;
+use syn::{parse_quote, spanned::Spanned};
 
 #[proc_macro_derive(KwpRead)]
 pub fn kwp_read(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
@@ -23,6 +23,7 @@ pub fn kwp_write(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
 
 struct KwpType {
     ident: syn::Ident,
+    generics: syn::Generics,
     fields: Vec<syn::Field>,
 }
 
@@ -32,6 +33,7 @@ impl syn::parse::Parse for KwpType {
         input.parse::<syn::Visibility>()?;
         input.parse::<syn::Token![struct]>()?;
         let ident: syn::Ident = input.parse()?;
+        let generics = input.parse()?;
         let content;
         syn::braced!(content in input);
         let punct = content.parse_terminated(syn::Field::parse_named, syn::Token![,])?;
@@ -40,12 +42,22 @@ impl syn::parse::Parse for KwpType {
             .map(|pair| pair.into_value())
             .cloned()
             .collect();
-        Ok(Self { ident, fields })
+        Ok(Self {
+            ident,
+            generics,
+            fields,
+        })
     }
 }
 
 impl KwpType {
     fn impl_write(&self) -> proc_macro2::TokenStream {
+        let name = &self.ident;
+        let generics = self.add_trait_bounds(quote! {crate::kwp_type::KwpWrite});
+        let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
+        let impl_stmt = quote! {
+            impl #impl_generics crate::kwp_type::KwpWrite for #name #ty_generics #where_clause
+        };
         let field_add = self.fields.iter().enumerate().map(|(idx, field)| {
             let field_name = &field.ident;
             if idx == 0 {
@@ -64,9 +76,8 @@ impl KwpType {
                 #field_name
             }
         });
-        let name = &self.ident;
         quote! {
-            impl crate::kwp_type::KwpWrite for #name {
+            #impl_stmt {
                 fn message_size(&self) -> i32 {
                     #(#field_add)*
                 }
@@ -78,15 +89,21 @@ impl KwpType {
     }
 
     fn impl_read(&self) -> proc_macro2::TokenStream {
+        let name = &self.ident;
+        let generics = self.add_trait_bounds(quote! {crate::kwp_type::KwpRead});
+        let (impl_generics, ty_generics, where_clause) = generics.split_for_impl();
+        let impl_stmt = quote! {
+            impl #impl_generics crate::kwp_type::KwpRead for #name #ty_generics #where_clause
+        };
+
         let field_names = self.fields.iter().map(|field| {
             let field_name = &field.ident;
             quote_spanned! { field.span() =>
                 #field_name
             }
         });
-        let name = &self.ident;
         quote! {
-            impl crate::kwp_type::KwpRead for #name {
+            #impl_stmt {
                 fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
                     Ok(Self {
                         #(#field_names: crate::kwp_type::KwpRead::parse(input)?),*
@@ -94,5 +111,14 @@ impl KwpType {
                 }
             }
         }
+    }
+    fn add_trait_bounds(&self, bounds: proc_macro2::TokenStream) -> syn::Generics {
+        let mut generics = self.generics.clone();
+        for param in &mut generics.params {
+            if let syn::GenericParam::Type(ref mut type_param) = *param {
+                type_param.bounds.push(parse_quote!(#bounds));
+            }
+        }
+        generics
     }
 }

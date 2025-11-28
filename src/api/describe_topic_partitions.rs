@@ -41,7 +41,7 @@ impl From<DescribeTopicPartitionRequest> for DescribeTopicPartitionResponse {
                 if let Some(topic_record) = metadata.get_topic_from_name(&topic.name) {
                     // println!("VALID TOPIC; TOPIC_UUID: {:#x}", *topic_record.topic_uuid);
                     let partitions: Vec<DtpPartition> = FromIterator::from_iter(
-                        metadata.get_partition_id(&topic_record.topic_uuid),
+                        metadata.get_partition_from_topic_id(&topic_record.topic_uuid),
                     );
                     DtpResponseTopic {
                         error_code: 0,

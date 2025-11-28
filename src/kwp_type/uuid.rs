@@ -2,7 +2,7 @@ use std::io::Read;
 
 use crate::kwp_type::{KwpRead, KwpWrite};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Uuid(pub u128);
 
 impl std::ops::Deref for Uuid {

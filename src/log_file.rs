@@ -13,6 +13,18 @@ pub static KAFKA_CLUSTER_METADATA: LazyLock<KafkaLog> = LazyLock::new(|| {
 
 #[derive(Debug)]
 pub struct KafkaLog(Vec<RecordBatch>);
+
+impl FromIterator<RecordBatch> for KafkaLog {
+    fn from_iter<T: IntoIterator<Item = RecordBatch>>(iter: T) -> Self {
+        Self(iter.into_iter().collect())
+    }
+}
+impl<'a> FromIterator<&'a RecordBatch> for KafkaLog {
+    fn from_iter<T: IntoIterator<Item = &'a RecordBatch>>(iter: T) -> Self {
+        Self(iter.into_iter().cloned().collect())
+    }
+}
+
 impl KwpRead for KafkaLog {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
         let mut out: Vec<RecordBatch> = vec![];
@@ -63,7 +75,7 @@ impl KafkaLog {
         }
         out
     }
-    pub fn get_partition_id(&self, topic_uuid: &Uuid) -> Vec<PartitionRecord> {
+    pub fn get_partition_from_topic_id(&self, topic_uuid: &Uuid) -> Vec<PartitionRecord> {
         let mut out: Vec<PartitionRecord> = vec![];
         for batch in &self.0 {
             for record in batch.records.deref() {
@@ -76,18 +88,21 @@ impl KafkaLog {
         }
         out
     }
-    pub fn get_partition_records_from_topic_id(&self, topic_uuid: &Uuid) -> CompactArray<Record> {
-        let mut out: Vec<Record> = vec![];
+    pub fn get_partition_record(&self, topic_uuid: &Uuid, index: i32) -> Option<PartitionRecord> {
+        let mut out = None::<PartitionRecord>;
         for batch in &self.0 {
             for record in batch.records.deref() {
                 if let RecordKind::Partition(partition) = &record.value.kind {
-                    if topic_uuid.deref() == partition.topic_uuid.deref() {
-                        out.push(record.clone());
+                    if topic_uuid.deref() == partition.topic_uuid.deref()
+                        && index == partition.partition_id
+                    {
+                        out = Some(partition.clone());
+                        break;
                     }
                 }
             }
         }
-        out.into()
+        out
     }
 }
 

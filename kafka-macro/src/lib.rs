@@ -50,11 +50,11 @@ impl KwpType {
             let field_name = &field.ident;
             if idx == 0 {
                 quote_spanned! { field.span() =>
-                    crate::kwp::kwp_type::KwpWrite::message_size(&self.#field_name)
+                    crate::kwp_type::KwpWrite::message_size(&self.#field_name)
                 }
             } else {
                 quote_spanned! { field.span() =>
-                    + crate::kwp::kwp_type::KwpWrite::message_size(&self.#field_name)
+                    + crate::kwp_type::KwpWrite::message_size(&self.#field_name)
                 }
             }
         });
@@ -66,12 +66,12 @@ impl KwpType {
         });
         let name = &self.ident;
         quote! {
-            impl crate::kwp::kwp_type::KwpWrite for #name {
+            impl crate::kwp_type::KwpWrite for #name {
                 fn message_size(&self) -> i32 {
                     #(#field_add)*
                 }
                 fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
-                   #(crate::kwp::kwp_type::KwpWrite::write_to_buf(&self.#field_names, buf));*
+                   #(crate::kwp_type::KwpWrite::write_to_buf(&self.#field_names, buf));*
                 }
             }
         }
@@ -86,10 +86,10 @@ impl KwpType {
         });
         let name = &self.ident;
         quote! {
-            impl crate::kwp::kwp_type::KwpRead for #name {
+            impl crate::kwp_type::KwpRead for #name {
                 fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
                     Ok(Self {
-                        #(#field_names: crate::kwp::kwp_type::KwpRead::parse(input)?),*
+                        #(#field_names: crate::kwp_type::KwpRead::parse(input)?),*
                     })
                 }
             }

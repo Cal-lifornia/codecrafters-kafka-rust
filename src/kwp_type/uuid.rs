@@ -1,6 +1,6 @@
 use std::io::Read;
 
-use crate::kwp::kwp_type::{KwpRead, KwpWrite};
+use crate::kwp_type::{KwpRead, KwpWrite};
 
 #[derive(Debug, Clone)]
 pub struct Uuid(pub u128);

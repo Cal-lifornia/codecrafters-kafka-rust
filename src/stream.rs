@@ -1,7 +1,7 @@
 use bytes::BytesMut;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-use crate::kwp::{
+use crate::{
     api::{
         ApiVersionV4, DescribeTopicPartitionRequest, DescribeTopicPartitionResponse, FetchRequest,
         FetchResponse,

@@ -2,7 +2,7 @@ use std::ops::Deref;
 
 use integer_encoding::{VarInt, VarIntReader};
 
-use crate::kwp::kwp_type::{KwpRead, KwpWrite};
+use crate::kwp_type::{KwpRead, KwpWrite};
 
 #[derive(Debug)]
 pub struct KwpArray<T>(Vec<T>);

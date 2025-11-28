@@ -1,6 +1,6 @@
 use integer_encoding::{VarInt, VarIntReader};
 
-use crate::kwp::kwp_type::{KwpRead, KwpWrite};
+use crate::kwp_type::{KwpRead, KwpWrite};
 
 #[derive(Debug, Clone)]
 pub struct KwpVarInt(isize);

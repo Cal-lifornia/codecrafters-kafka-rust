@@ -2,10 +2,8 @@ use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
     cluster_metadata::{Record, KAFKA_CLUSTER_METADATA},
-    kwp::{
-        kwp_type::{CompactArray, CompactString, Uuid},
-        response::KwpResponseBody,
-    },
+    kwp_type::{CompactArray, CompactString, Uuid},
+    response::KwpResponseBody,
 };
 
 #[derive(KwpRead)]

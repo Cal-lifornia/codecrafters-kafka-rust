@@ -2,9 +2,7 @@ use std::{fs::File, io::Read, ops::Deref, sync::LazyLock};
 
 use kafka_macro::{KwpRead, KwpWrite};
 
-use crate::kwp::kwp_type::{
-    CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, KwpWrite, Uuid,
-};
+use crate::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, KwpWrite, Uuid};
 
 pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| {
     let mut log =

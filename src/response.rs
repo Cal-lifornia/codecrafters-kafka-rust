@@ -1,4 +1,4 @@
-use crate::kwp::{kwp_type::KwpWrite, request::KwpRequestHeaderV2};
+use crate::{kwp_type::KwpWrite, request::KwpRequestHeaderV2};
 
 pub trait KwpResponseBody: KwpWrite + Sized {}
 

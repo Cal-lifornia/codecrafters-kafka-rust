@@ -1,6 +1,6 @@
 use kafka_macro::KwpRead;
 
-use crate::kwp::kwp_type::{KwpRead, NullableString};
+use crate::kwp_type::{KwpRead, NullableString};
 
 #[derive(Debug)]
 pub struct KwpRequest<H, B> {
@@ -31,26 +31,6 @@ impl KwpRead for EmptyRequestBody {
     }
 }
 
-// impl<B> KwpRequest<KwpRequestHeaderV2, B> {
-//     pub async fn write_response<W: AsyncWrite + Unpin>(
-//         &self,
-//         writer: &mut W,
-//     ) -> std::io::Result<()> {
-//         let mut buf = bytes::BytesMut::new();
-//         let body = request_header_to_response_body(&self.header);
-
-//         let response_header = KwpResponseHeaderV0 {
-//             correlation_id: self.header.correlation_id,
-//         };
-//         let response = KwpResponse {
-//             header: response_header,
-//             body,
-//         };
-//         response.write_to_buf(&mut buf);
-//         writer.write_all(&buf).await?;
-//         Ok(())
-//     }
-// }
 #[derive(Debug, KwpRead)]
 pub struct KwpRequestHeaderV2 {
     pub api_key: i16,

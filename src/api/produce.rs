@@ -4,7 +4,7 @@ use bytes::Bytes;
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
-    kwp_type::{CompactArray, CompactNullableString, CompactString},
+    kwp_type::{CompactArray, CompactNullableBytes, CompactNullableString, CompactString},
     log_file::{KafkaLog, RecordBatch, KAFKA_CLUSTER_METADATA},
     response::KwpResponseBody,
 };
@@ -31,7 +31,7 @@ pub struct ProduceRequestTopic {
 #[allow(unused)]
 pub struct ProduceRequestPartitionData {
     index: i32,
-    records: CompactArray<RecordBatch>,
+    records: CompactNullableBytes,
     tagged_fields: i8,
 }
 
@@ -92,38 +92,24 @@ impl From<ProduceRequest> for ProduceResponse {
             .topic_data
             .iter()
             .map(|topic| {
-                let record_batches: Vec<KafkaLog> = topic
-                    .partition_data
-                    .iter()
-                    .map(|partition| KafkaLog::from_iter(&*partition.records))
-                    .collect();
                 let partition_responses: Vec<ProduceResponsePartition> = topic
                     .partition_data
                     .iter()
-                    .zip(record_batches)
-                    .map(|(partition, batch)| {
+                    .map(|partition| {
                         let mut out = ProduceResponsePartition::unknown(partition.index);
-                        if let Some(topic_rec) = batch.get_topic_from_name(&topic.name) {
-                            if let Some(partition_rec) =
-                                batch.get_partition_record(&topic_rec.topic_uuid, partition.index)
+                        if let Some(topic_rec) = metadata.get_topic_from_name(&topic.name) {
+                            if let Some(_partition_rec) = metadata
+                                .get_partition_record(&topic_rec.topic_uuid, partition.index)
                             {
-                                if let Some(log_partition_rec) = metadata
-                                    .get_partition_record(&topic_rec.topic_uuid, partition.index)
-                                {
-                                    for dir in partition_rec.directories.deref() {
-                                        if log_partition_rec.directories.contains(dir) {
-                                            out = ProduceResponsePartition {
-                                                index: partition.index,
-                                                error_code: 0,
-                                                base_offset: 0,
-                                                log_append_time_ms: -1,
-                                                log_start_offset: 0,
-                                                record_errors: vec![].into(),
-                                                error_message: Bytes::new().into(),
-                                                tagged_fields: 0,
-                                            }
-                                        }
-                                    }
+                                out = ProduceResponsePartition {
+                                    index: partition.index,
+                                    error_code: 0,
+                                    base_offset: 0,
+                                    log_append_time_ms: -1,
+                                    log_start_offset: 0,
+                                    record_errors: vec![].into(),
+                                    error_message: Bytes::new().into(),
+                                    tagged_fields: 0,
                                 }
                             }
                         }

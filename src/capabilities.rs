@@ -20,6 +20,7 @@ impl KafkaApi {
 
 pub static CAPABILITIES: LazyLock<Vec<KafkaApi>> = LazyLock::new(|| {
     vec![
+        KafkaApi::new("Produce", 0, 0, 11),
         KafkaApi::new("Fetch", 1, 0, 16),
         KafkaApi::new("ApiVersions", 18, 0, 4),
         KafkaApi::new("DescribeTopicPartitions", 75, 0, 0),

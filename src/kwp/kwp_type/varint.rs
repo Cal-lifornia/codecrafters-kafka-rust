@@ -2,7 +2,7 @@ use integer_encoding::{VarInt, VarIntReader};
 
 use crate::kwp::kwp_type::{KwpRead, KwpWrite};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct KwpVarInt(isize);
 
 impl From<isize> for KwpVarInt {

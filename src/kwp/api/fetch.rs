@@ -62,18 +62,6 @@ pub struct FetchResponse {
 
 impl KwpResponseBody for FetchResponse {}
 
-impl FetchResponse {
-    pub fn empty() -> Self {
-        Self {
-            throttle_time_ms: 0,
-            error_code: 0,
-            session_id: 0,
-            responses: vec![].into(),
-            tagged_fields: 0,
-        }
-    }
-}
-
 #[derive(KwpWrite)]
 pub struct FetchResponseTopic {
     topic_id: Uuid,
@@ -108,8 +96,28 @@ impl From<FetchRequest> for FetchResponse {
             .topics
             .iter()
             .map(|topic| {
-                if let Some(_record_topic) = metadata.get_topic_from_uuid(&topic.topic_uuid) {
-                    todo!()
+                if let Some(record_topic) = metadata.get_topic_from_uuid(&topic.topic_uuid) {
+                    let partitions: Vec<FetchResponsePartition> = metadata
+                        .get_partition_id(&record_topic.topic_uuid)
+                        .iter()
+                        .enumerate()
+                        .map(|(idx, _partition)| FetchResponsePartition {
+                            partition_index: idx as i32,
+                            error_code: 0,
+                            high_watermark: 0,
+                            last_stable_offset: 0,
+                            log_start_offset: 0,
+                            aborted_transactions: vec![].into(),
+                            preferred_read_replica: 0,
+                            records: vec![].into(),
+                            tagged_fields: 0,
+                        })
+                        .collect();
+                    FetchResponseTopic {
+                        topic_id: record_topic.topic_uuid,
+                        partitions: partitions.into(),
+                        tagged_fields: 0,
+                    }
                 } else {
                     FetchResponseTopic {
                         topic_id: topic.topic_uuid.clone(),

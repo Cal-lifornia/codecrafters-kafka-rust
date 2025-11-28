@@ -71,6 +71,19 @@ impl ClusterMetadata {
         }
         out
     }
+    pub fn get_partition_records_from_topic_id(&self, topic_uuid: &Uuid) -> CompactArray<Record> {
+        let mut out: Vec<Record> = vec![];
+        for batch in &self.0 {
+            for record in batch.records.deref() {
+                if let RecordKind::Partition(partition) = &record.value.kind {
+                    if topic_uuid.deref() == partition.topic_uuid.deref() {
+                        out.push(record.clone());
+                    }
+                }
+            }
+        }
+        out.into()
+    }
 }
 
 /// From the Kafka Metadata Log File https://binspec.org/kafka-cluster-metadata
@@ -94,7 +107,7 @@ pub struct RecordBatch {
     pub records: KwpArray<Record>,
 }
 
-#[derive(KwpRead, Debug, KwpWrite)]
+#[derive(KwpRead, Debug, KwpWrite, Clone)]
 pub struct Record {
     pub length: KwpVarInt,
     // Unused, so can just be the default
@@ -107,7 +120,7 @@ pub struct Record {
     pub headers: u8,
 }
 
-#[derive(Debug, KwpWrite)]
+#[derive(Debug, KwpWrite, Clone)]
 pub struct RecordValue {
     pub frame_version: i8,
     pub r_type: i8,
@@ -140,7 +153,7 @@ impl KwpRead for RecordValue {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum RecordKind {
     Feature(FeatureLevelRecord),
     Topic(TopicRecord),
@@ -164,7 +177,7 @@ impl KwpWrite for RecordKind {
     }
 }
 
-#[derive(KwpRead, Debug, KwpWrite)]
+#[derive(KwpRead, Debug, KwpWrite, Clone)]
 pub struct FeatureLevelRecord {
     pub name: CompactString,
     pub feature_level: i16,

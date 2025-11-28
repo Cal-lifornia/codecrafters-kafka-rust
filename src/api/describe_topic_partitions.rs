@@ -1,8 +1,8 @@
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
-    cluster_metadata::{PartitionRecord, KAFKA_CLUSTER_METADATA},
     kwp_type::{CompactArray, CompactString, Uuid},
+    log_file::{PartitionRecord, KAFKA_CLUSTER_METADATA},
     response::KwpResponseBody,
 };
 

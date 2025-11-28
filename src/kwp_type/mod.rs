@@ -1,10 +1,12 @@
 mod arrays;
+mod bytes;
 mod read;
 mod strings;
 mod uuid;
 mod varint;
 mod write;
 pub use arrays::*;
+pub use bytes::*;
 pub use read::*;
 pub use strings::*;
 pub use uuid::*;

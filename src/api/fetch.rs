@@ -1,8 +1,10 @@
+use std::{fs::File, io::Read};
+
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::{
-    cluster_metadata::{Record, KAFKA_CLUSTER_METADATA},
-    kwp_type::{CompactArray, CompactString, Uuid},
+    kwp_type::{CompactArray, CompactNullableBytes, CompactString, Uuid},
+    log_file::KAFKA_CLUSTER_METADATA,
     response::KwpResponseBody,
 };
 
@@ -76,7 +78,7 @@ pub struct FetchResponsePartition {
     log_start_offset: i64,
     aborted_transactions: CompactArray<FetchResponseAbortedTransactions>,
     preferred_read_replica: i32,
-    records: CompactArray<Record>,
+    records: CompactNullableBytes,
     tagged_fields: i8,
 }
 
@@ -90,25 +92,47 @@ pub struct FetchResponseAbortedTransactions {
 impl From<FetchRequest> for FetchResponse {
     fn from(value: FetchRequest) -> Self {
         let metadata = &KAFKA_CLUSTER_METADATA;
+
         let responses: Vec<FetchResponseTopic> = value
             .topics
             .iter()
             .map(|topic| {
                 if let Some(record_topic) = metadata.get_topic_from_uuid(&topic.topic_uuid) {
-                    let partitions: Vec<FetchResponsePartition> = metadata
-                        .get_partition_id(&record_topic.topic_uuid)
+                    let partitions: Vec<FetchResponsePartition> = topic
+                        .partitions
                         .iter()
-                        .enumerate()
-                        .map(|(idx, _partition)| FetchResponsePartition {
-                            partition_index: idx as i32,
-                            error_code: 0,
-                            high_watermark: 0,
-                            last_stable_offset: 0,
-                            log_start_offset: 0,
-                            aborted_transactions: vec![].into(),
-                            preferred_read_replica: 0,
-                            records: vec![].into(),
-                            tagged_fields: 0,
+                        .map(|partition| {
+                            let log_dir = format!(
+                                "/tmp/kraft-combined-logs/{}-{}",
+                                String::from_utf8(record_topic.topic_name.to_vec())
+                                    .expect("valid utf-8"),
+                                partition.partition,
+                            );
+                            let log_name = "/00000000000000000000.log";
+                            let log_path = format!("{log_dir}{log_name}");
+
+                            let records = match File::open(log_path.clone()) {
+                                Ok(mut file) => {
+                                    let mut buf = Vec::new();
+                                    file.read_to_end(&mut buf).expect("valid read");
+                                    bytes::Bytes::from(buf)
+                                }
+                                Err(_err) => {
+                                    // println!("ERROR; Couldn't open file at {log_path}; {err}");
+                                    bytes::Bytes::new()
+                                }
+                            };
+                            FetchResponsePartition {
+                                partition_index: partition.partition,
+                                error_code: 0,
+                                high_watermark: 0,
+                                last_stable_offset: 0,
+                                log_start_offset: 0,
+                                aborted_transactions: vec![].into(),
+                                preferred_read_replica: 0,
+                                records: records.into(),
+                                tagged_fields: 0,
+                            }
                         })
                         .collect();
                     FetchResponseTopic {
@@ -127,7 +151,7 @@ impl From<FetchRequest> for FetchResponse {
                             log_start_offset: 0,
                             aborted_transactions: vec![].into(),
                             preferred_read_replica: 0,
-                            records: vec![].into(),
+                            records: bytes::Bytes::new().into(),
                             tagged_fields: 0,
                         }]),
                         tagged_fields: 0,

@@ -1,22 +1,19 @@
-use std::{fs::File, io::Read, ops::Deref, sync::LazyLock};
+use std::{fs::File, io::Read, ops::Deref, path::PathBuf, sync::LazyLock};
 
 use kafka_macro::{KwpRead, KwpWrite};
 
 use crate::kwp_type::{CompactArray, CompactString, KwpArray, KwpRead, KwpVarInt, KwpWrite, Uuid};
 
-pub static KAFKA_CLUSTER_METADATA: LazyLock<ClusterMetadata> = LazyLock::new(|| {
-    let mut log =
-        File::open("/tmp/kraft-combined-logs/__cluster_metadata-0/00000000000000000000.log")
-            .expect("metadata log");
-    let mut buf = vec![];
-    let n = log.read_to_end(&mut buf).expect("read to end of file");
-    let metadata = &mut &buf[0..n];
-    ClusterMetadata::parse(metadata).expect("valid metadata")
+pub static KAFKA_CLUSTER_METADATA: LazyLock<KafkaLog> = LazyLock::new(|| {
+    KafkaLog::open_log_file(
+        "/tmp/kraft-combined-logs/__cluster_metadata-0/00000000000000000000.log",
+    )
+    .expect("valid log file")
 });
 
 #[derive(Debug)]
-pub struct ClusterMetadata(Vec<RecordBatch>);
-impl KwpRead for ClusterMetadata {
+pub struct KafkaLog(Vec<RecordBatch>);
+impl KwpRead for KafkaLog {
     fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
         let mut out: Vec<RecordBatch> = vec![];
         while !input.is_empty() {
@@ -27,7 +24,17 @@ impl KwpRead for ClusterMetadata {
     }
 }
 
-impl ClusterMetadata {
+impl KafkaLog {
+    pub fn records(&self) -> Vec<RecordBatch> {
+        self.0.clone()
+    }
+    pub fn open_log_file(path: impl Into<PathBuf>) -> std::io::Result<Self> {
+        let mut log = File::open(path.into())?;
+        let mut buf = vec![];
+        let n = log.read_to_end(&mut buf).expect("valid read");
+        let metadata = &mut &buf[0..n];
+        Self::parse(metadata)
+    }
     pub fn get_topic_from_uuid(&self, topic_uuid: &Uuid) -> Option<TopicRecord> {
         let mut out = None::<TopicRecord>;
         for batch in &self.0 {
@@ -85,7 +92,7 @@ impl ClusterMetadata {
 }
 
 /// From the Kafka Metadata Log File https://binspec.org/kafka-cluster-metadata
-#[derive(KwpRead, Debug)]
+#[derive(KwpRead, Debug, KwpWrite, Clone)]
 pub struct RecordBatch {
     pub base_offset: i64,
     pub batch_length: i32,

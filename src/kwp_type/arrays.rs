@@ -4,7 +4,7 @@ use integer_encoding::{VarInt, VarIntReader};
 
 use crate::kwp_type::{KwpRead, KwpWrite};
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct KwpArray<T>(Vec<T>);
 
 impl<T> From<Vec<T>> for KwpArray<T> {

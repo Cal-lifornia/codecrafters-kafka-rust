@@ -4,7 +4,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use crate::{
     api::{
         ApiVersionV4, DescribeTopicPartitionRequest, DescribeTopicPartitionResponse, FetchRequest,
-        FetchResponse,
+        FetchResponse, ProduceRequest, ProduceResponse,
     },
     kwp_type::{KwpRead, KwpWrite},
     request::KwpRequestHeaderV2,
@@ -28,6 +28,16 @@ pub async fn handle_stream(stream: &mut tokio::net::TcpStream) -> std::io::Resul
                 // println!("header client_id: {client_id}");
                 let mut buf = BytesMut::new();
                 match header.api_key {
+                    0 => {
+                        let request_body = ProduceRequest::parse(input)?;
+                        let response_header = KwpResponseHeaderV1::from(header);
+                        let response_body = ProduceResponse::from(request_body);
+                        let response = KwpResponse {
+                            header: response_header,
+                            body: response_body,
+                        };
+                        response.write_to_buf(&mut buf);
+                    }
                     1 => {
                         let request_body = FetchRequest::parse(input)?;
                         let response_header = KwpResponseHeaderV1::from(header);

@@ -4,6 +4,7 @@ use integer_encoding::VarInt;
 
 use crate::kwp_type::{KwpRead, KwpVarUInt, KwpWrite};
 
+#[derive(Debug, Clone)]
 pub struct CompactBytes(bytes::Bytes);
 
 impl Deref for CompactBytes {
@@ -40,6 +41,7 @@ impl KwpWrite for CompactBytes {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct CompactNullableBytes(bytes::Bytes);
 
 impl From<bytes::Bytes> for CompactNullableBytes {

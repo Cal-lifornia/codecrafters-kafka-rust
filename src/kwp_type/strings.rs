@@ -1,7 +1,7 @@
 use bytes::Bytes;
 use integer_encoding::{VarInt, VarIntReader};
 
-use crate::kwp_type::{KwpRead, KwpWrite};
+use crate::kwp_type::{KwpRead, KwpVarUInt, KwpWrite};
 
 #[derive(Debug, Clone)]
 pub struct CompactString(Bytes);
@@ -115,6 +115,50 @@ impl KwpWrite for NullableString {
         } else {
             let len = self.len() as i32;
             len.write_to_buf(buf);
+            buf.put_slice(self);
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct CompactNullableString(bytes::Bytes);
+
+impl From<bytes::Bytes> for CompactNullableString {
+    fn from(value: bytes::Bytes) -> Self {
+        Self(value)
+    }
+}
+
+impl std::ops::Deref for CompactNullableString {
+    type Target = bytes::Bytes;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl KwpRead for CompactNullableString {
+    fn parse(input: &mut &[u8]) -> std::io::Result<Self> {
+        let len = KwpVarUInt::parse(input)?.saturating_sub(1);
+        if len == 0 {
+            Ok(Self(Bytes::new()))
+        } else {
+            let (split, rest) = input.split_at(len);
+            *input = rest;
+            Ok(Self(Bytes::copy_from_slice(split)))
+        }
+    }
+}
+
+impl KwpWrite for CompactNullableString {
+    fn message_size(&self) -> i32 {
+        ((self.len() + 1).required_space() + self.len()) as i32
+    }
+
+    fn write_to_buf(&self, buf: &mut impl bytes::BufMut) {
+        let len = (self.len() + 1).encode_var_vec();
+        buf.put_slice(&len);
+        if !len.is_empty() {
             buf.put_slice(self);
         }
     }
